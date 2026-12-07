@@ -24,8 +24,10 @@ export const metadata: Metadata = {
   applicationName: "shumi",
   appleWebApp: {
     capable: true,
-    // `default` (opaque) — not `black-translucent`, which paints a blurred strip over the top of the PWA.
-    statusBarStyle: "default",
+    // Translucent so the themed page wash fills under the status bar / Dynamic Island.
+    // (Opaque `default` painted a white/black system bar that clashed with the theme.)
+    // Content stays clear via safe-area padding; toasts sit above the tab bar.
+    statusBarStyle: "black-translucent",
     title: "shumi",
   },
   formatDetection: { telephone: false },

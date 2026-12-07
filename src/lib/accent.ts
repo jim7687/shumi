@@ -70,9 +70,14 @@ export function applyAccentColor(hex: string | undefined | null): string {
   root.style.setProperty("--shumi-brand", accent);
 
   // Soft surfaces derived from the chosen accent (not a leftover cyan).
+  const washPct = isDark ? "18%" : "22%";
   root.style.setProperty(
     "--shumi-wash",
-    `color-mix(in oklab, ${accent} ${isDark ? "18%" : "22%"}, transparent)`,
+    `color-mix(in oklab, ${accent} ${washPct}, transparent)`,
+  );
+  root.style.setProperty(
+    "--shumi-edge",
+    `color-mix(in oklab, ${accent} ${washPct}, var(--background))`,
   );
   root.style.setProperty(
     "--accent",

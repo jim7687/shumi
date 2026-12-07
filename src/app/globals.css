@@ -89,6 +89,8 @@
   --shumi-cover: oklch(0.93 0.006 260);
   --shumi-pbar-track: oklch(0.24 0.01 260 / 10%);
   --shumi-wash: color-mix(in oklab, #39c5bb 22%, transparent);
+  /* Opaque stand-in for the wash (edge-tint / theme-color). */
+  --shumi-edge: color-mix(in oklab, #39c5bb 22%, oklch(0.975 0.004 260));
   /* Edge fade for overflowing chip rows — matches panel surface; accent-independent. */
   --shumi-h-fade: var(--card);
 }
@@ -133,6 +135,7 @@
   --shumi-cover: oklch(0.24 0.01 260);
   --shumi-pbar-track: oklch(1 0 0 / 10%);
   --shumi-wash: color-mix(in oklab, #39c5bb 18%, transparent);
+  --shumi-edge: color-mix(in oklab, #39c5bb 18%, oklch(0.17 0.008 260));
   --shumi-h-fade: var(--card);
 }
 
@@ -193,23 +196,20 @@
   height: 0;
 }
 
-/* Soft page wash — flat tint, not a decorative gradient collage.
-   Keep the status-bar / Dynamic Island band solid so iOS never blurs the wash. */
+/* Soft page wash — flat tint under the translucent iOS status bar too. */
 .shumi-shell-bg {
   background:
     linear-gradient(
       180deg,
-      var(--background) 0,
-      var(--background) env(safe-area-inset-top, 0px),
-      var(--shumi-wash) env(safe-area-inset-top, 0px),
-      transparent calc(env(safe-area-inset-top, 0px) + 38%)
+      var(--shumi-wash) 0%,
+      transparent 38%
     ),
     var(--background);
 }
 
 /*
- * Kakitori-style edge strips for installed PWAs only (not Safari tabs — that
- * painted a black band above the page). iOS 26+ samples these for bar colour.
+ * Kakitori-style edge strips for installed PWAs only. Colour matches the washed
+ * page top so iOS 26+ status / home bars sample the theme, not bare black/white.
  */
 .edge-tint {
   display: none;
@@ -217,7 +217,7 @@
   z-index: 5;
   right: 0;
   left: 0;
-  background-color: var(--background);
+  background-color: var(--shumi-edge);
   pointer-events: none;
 }
 
