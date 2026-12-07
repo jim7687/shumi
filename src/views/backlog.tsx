@@ -49,7 +49,7 @@ export function BacklogView() {
           : status === "wishlist"
             ? "Moved to wishlist"
             : status === "let-go"
-              ? "Marked as let go"
+              ? "Marked as dropped"
               : "Updated",
       );
     }
@@ -157,7 +157,7 @@ export function BacklogView() {
                 variant="outline"
                 onClick={() => decide("let-go")}
               >
-                Let go
+                Dropped
               </Button>
             </div>
             <Button

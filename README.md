@@ -51,7 +51,7 @@ Data stays in that browser profile. Use **Settings → Export JSON** before swit
 - Configurable active-item limit with a confirm dialog
 - Quick add with web cover/details lookup + image upload
 - Session logging (optional minutes / progress / rating — no timer)
-- Back burner review (resume / hold / wishlist / let go)
+- Back burner review (resume / hold / wishlist / dropped)
 - Export / import backup
 - Theme: Auto (system), Light, or Dark from Settings
 

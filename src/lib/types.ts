@@ -129,7 +129,7 @@ export const STATUS_LABELS: Record<Status, string> = {
   "on-hold": "On hold",
   wishlist: "Wishlist",
   completed: "Completed",
-  "let-go": "Let go",
+  "let-go": "Dropped",
 };
 
 export const CATEGORY_LABELS: Record<BuiltinCategory, string> = {

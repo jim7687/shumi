@@ -144,7 +144,7 @@ export function ActivityDetailView({ id }: { id: string }) {
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          On hold parks an item. Let go removes it from your active backlog.
+          On hold parks an item. Dropped removes it from your active backlog.
         </p>
       </section>
 

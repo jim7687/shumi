@@ -89,6 +89,8 @@
   --shumi-cover: oklch(0.93 0.006 260);
   --shumi-pbar-track: oklch(0.24 0.01 260 / 10%);
   --shumi-wash: color-mix(in oklab, #39c5bb 22%, transparent);
+  /* Edge fade for overflowing chip rows — neutral, accent-independent. */
+  --shumi-h-fade: var(--secondary);
 }
 
 .dark {
@@ -131,6 +133,7 @@
   --shumi-cover: oklch(0.24 0.01 260);
   --shumi-pbar-track: oklch(1 0 0 / 10%);
   --shumi-wash: color-mix(in oklab, #39c5bb 18%, transparent);
+  --shumi-h-fade: var(--secondary);
 }
 
 @layer base {

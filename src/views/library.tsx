@@ -13,6 +13,7 @@ import {
   type CategoryId,
   type Status,
 } from "@/lib/types";
+import { HScroll } from "@/components/h-scroll";
 import { categoryLabel } from "@/lib/format";
 import { cn } from "cn";
 
@@ -156,7 +157,7 @@ function FilterGroup({
       <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
         {label}
       </p>
-      <div className="shumi-h-scroll flex gap-1.5">{children}</div>
+      <HScroll>{children}</HScroll>
     </div>
   );
 }
