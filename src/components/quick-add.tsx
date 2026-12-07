@@ -1,0 +1,365 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Plus, Search, Upload, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Cover } from "./cover";
+import { SoftActivateDialog } from "./soft-activate";
+import { useCoveStore } from "@/lib/store";
+import {
+  BUILTIN_CATEGORIES,
+  CATEGORY_LABELS,
+  type CategoryId,
+  type Status,
+} from "@/lib/types";
+import type { LookupResult } from "@/app/api/lookup/route";
+
+export function QuickAddButton({
+  defaultOpen,
+}: {
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(!!defaultOpen);
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          size="default"
+          className="gap-1.5 bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)] hover:bg-[oklch(0.78_0.11_185)]"
+        >
+          <Plus className="size-4" />
+          Add
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side="bottom"
+        className="max-h-[92dvh] overflow-y-auto rounded-t-3xl border-white/10 bg-[oklch(0.15_0.025_210)] md:inset-y-0 md:right-0 md:left-auto md:h-full md:max-h-none md:w-full md:max-w-md md:rounded-none"
+      >
+        <SheetHeader>
+          <SheetTitle className="font-[family-name:var(--font-display)] text-xl">
+            Add something new
+          </SheetTitle>
+        </SheetHeader>
+        <QuickAddForm onDone={() => setOpen(false)} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function QuickAddForm({ onDone }: { onDone: () => void }) {
+  const addActivity = useCoveStore((s) => s.addActivity);
+  const setStatus = useCoveStore((s) => s.setStatus);
+  const activeCount = useCoveStore((s) => s.activeCount);
+  const settings = useCoveStore((s) => s.settings);
+  const addCustomCategory = useCoveStore((s) => s.addCustomCategory);
+
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<CategoryId>("anime");
+  const [customLabel, setCustomLabel] = useState("");
+  const [coverUrl, setCoverUrl] = useState<string | undefined>();
+  const [description, setDescription] = useState("");
+  const [episodes, setEpisodes] = useState<number | undefined>();
+  const [estMinutes, setEstMinutes] = useState<number | undefined>();
+  const [external, setExternal] = useState<
+    | { provider: "anilist" | "wikipedia" | "manual"; id?: string; url?: string }
+    | undefined
+  >();
+  const [lookupQ, setLookupQ] = useState("");
+  const [looking, setLooking] = useState(false);
+  const [results, setResults] = useState<LookupResult[]>([]);
+  const [pendingActive, setPendingActive] = useState<string | null>(null);
+  const [newCat, setNewCat] = useState("");
+
+  const categories = useMemo(() => {
+    return [
+      ...BUILTIN_CATEGORIES.map((id) => ({
+        id,
+        label: CATEGORY_LABELS[id],
+      })),
+      ...settings.customCategories,
+    ];
+  }, [settings.customCategories]);
+
+  useEffect(() => {
+    if (lookupQ.trim().length < 2) {
+      setResults([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      setLooking(true);
+      try {
+        const res = await fetch("/api/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: lookupQ, category }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Lookup failed");
+        setResults(data.results ?? []);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Lookup failed");
+      } finally {
+        setLooking(false);
+      }
+    }, 450);
+    return () => clearTimeout(t);
+  }, [lookupQ, category]);
+
+  function applyResult(r: LookupResult) {
+    setTitle(r.title);
+    setCoverUrl(r.coverUrl);
+    setDescription(r.description ?? "");
+    setEpisodes(r.episodes);
+    setEstMinutes(r.estimatedSessionMinutes);
+    setExternal({
+      provider:
+        r.provider === "steam"
+          ? "manual"
+          : r.provider === "anilist"
+            ? "anilist"
+            : "wikipedia",
+      id: r.id,
+      url: r.url,
+    });
+    setResults([]);
+    setLookupQ("");
+    toast.success("Details filled — tweak anything you want");
+  }
+
+  function onFile(file?: File | null) {
+    if (!file) return;
+    if (file.size > 2_500_000) {
+      toast.error("Keep covers under ~2.5MB");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setCoverUrl(String(reader.result));
+    reader.readAsDataURL(file);
+  }
+
+  function save(status: Status) {
+    if (!title.trim()) {
+      toast.error("Title is enough to start — add that at least");
+      return;
+    }
+
+    const progress =
+      category === "anime"
+        ? {
+            kind: "anime" as const,
+            currentEpisode: 0,
+            totalEpisodes: episodes,
+          }
+        : category === "video-games"
+          ? { kind: "game" as const, hoursPlayed: 0 }
+          : category === "gunpla"
+            ? { kind: "gunpla" as const, stage: "wishlist" as const }
+            : { kind: "custom" as const, current: 0 };
+
+    const activity = addActivity({
+      title,
+      category,
+      customCategoryLabel:
+        category === "other" || !BUILTIN_CATEGORIES.includes(category as never)
+          ? customLabel || undefined
+          : undefined,
+      coverUrl,
+      description: description || undefined,
+      status: status === "active" ? "wishlist" : status,
+      progress,
+      estimatedSessionMinutes: estMinutes,
+      externalSource: external,
+    });
+
+    if (status === "active") {
+      const cap = settings.softLimits.softActiveCap;
+      if (
+        settings.softLimits.warnOnNewWhileActive &&
+        activeCount() >= cap
+      ) {
+        setPendingActive(activity.id);
+        return;
+      }
+      setStatus(activity.id, "active");
+    }
+
+    toast.success(
+      status === "wishlist"
+        ? "Saved to wishlist"
+        : status === "up-next"
+          ? "Parked in Up next"
+          : "Added",
+    );
+    onDone();
+  }
+
+  return (
+    <div className="space-y-5 px-1 pb-6 pt-2">
+      <div className="space-y-2">
+        <Label>Find cover & details</Label>
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/35" />
+          <Input
+            value={lookupQ}
+            onChange={(e) => setLookupQ(e.target.value)}
+            placeholder="Search the web…"
+            className="border-white/10 bg-white/5 pl-9"
+          />
+          {looking && (
+            <Loader2 className="absolute top-2.5 right-3 size-4 animate-spin text-white/50" />
+          )}
+        </div>
+        {results.length > 0 && (
+          <ul className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-black/20 p-1">
+            {results.map((r) => (
+              <li key={`${r.provider}-${r.id}`}>
+                <button
+                  type="button"
+                  onClick={() => applyResult(r)}
+                  className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/8"
+                >
+                  <Cover
+                    src={r.coverUrl}
+                    title={r.title}
+                    category={category}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm">{r.title}</p>
+                    <p className="truncate text-xs text-white/40">
+                      {r.subtitle || r.provider}
+                    </p>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex gap-4">
+        <div className="space-y-2">
+          <Cover
+            src={coverUrl}
+            title={title || "New"}
+            category={category}
+            size="lg"
+          />
+          <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-xs text-white/70 hover:bg-white/8">
+            <Upload className="size-3.5" />
+            Upload
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => onFile(e.target.files?.[0])}
+            />
+          </label>
+        </div>
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="title">Title</Label>
+            <Input
+              id="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="What did you find?"
+              className="border-white/10 bg-white/5"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Category</Label>
+            <Select
+              value={category}
+              onValueChange={(v) => setCategory(v as CategoryId)}
+            >
+              <SelectTrigger className="w-full border-white/10 bg-white/5">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-2">
+        <Input
+          value={newCat}
+          onChange={(e) => setNewCat(e.target.value)}
+          placeholder="New custom category"
+          className="border-white/10 bg-white/5"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          className="shrink-0 border-white/15"
+          onClick={() => {
+            if (!newCat.trim()) return;
+            const id = addCustomCategory(newCat.trim());
+            setCategory(id);
+            setCustomLabel(newCat.trim());
+            setNewCat("");
+            toast.success("Category added");
+          }}
+        >
+          Add
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button
+          className="flex-1 bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
+          onClick={() => save("wishlist")}
+        >
+          Save to wishlist
+        </Button>
+        <Button
+          variant="secondary"
+          className="flex-1 bg-white/10"
+          onClick={() => save("up-next")}
+        >
+          Up next
+        </Button>
+        <Button
+          variant="outline"
+          className="flex-1 border-white/15"
+          onClick={() => save("active")}
+        >
+          Start active
+        </Button>
+      </div>
+
+      <SoftActivateDialog
+        open={!!pendingActive}
+        activityId={pendingActive}
+        onClose={() => {
+          setPendingActive(null);
+          onDone();
+        }}
+      />
+    </div>
+  );
+}
