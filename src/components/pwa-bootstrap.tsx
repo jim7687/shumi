@@ -1,7 +1,5 @@
 import { BASE_PATH } from "@/lib/paths";
 
-const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID || "shumi-dev";
-
 /**
  * Inline head script so Chrome's beforeinstallprompt is captured before React
  * hydrates (it can fire as soon as the service worker is ready).
@@ -11,7 +9,6 @@ export function PwaBootstrap() {
   const script = `
 (function () {
   var BASE = ${JSON.stringify(BASE_PATH)};
-  var BUILD = ${JSON.stringify(BUILD_ID)};
   var w = window;
   w.__shumiEarlyInstall = w.__shumiEarlyInstall || null;
   if (!w.__shumiEarlyInstallBound) {
