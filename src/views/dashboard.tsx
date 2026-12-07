@@ -53,6 +53,8 @@ export function DashboardView() {
         <QuickAddButton />
       </header>
 
+      <InstallCard />
+
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Active" value={String(active.length)} />
         <Stat label="On hold" value={String(onHold.length)} />
@@ -64,8 +66,6 @@ export function DashboardView() {
           )}
         />
       </dl>
-
-      <InstallCard />
 
       {activities.length === 0 && (
         <section className="shumi-panel space-y-3 px-5 py-8 text-center">

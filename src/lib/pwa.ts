@@ -3,6 +3,8 @@
  * Install UI works everywhere; service-worker updates run in production builds.
  */
 
+import { BASE_PATH, withBase } from "@/lib/paths";
+
 export type OfflineState = "unsupported" | "pending" | "failed" | "ready";
 export type InstallState =
   | "installed"
@@ -34,7 +36,9 @@ const BUILD_ID =
     ? process.env.NEXT_PUBLIC_BUILD_ID
     : "shumi-dev";
 
-const WORKER = `/sw.js?v=${encodeURIComponent(BUILD_ID)}`;
+/** Absolute under the site root, including GitHub Pages `/shumi`. */
+const WORKER = `${withBase("/sw.js")}?v=${encodeURIComponent(BUILD_ID)}`;
+const WORKER_SCOPE = BASE_PATH ? `${BASE_PATH}/` : "/";
 const INSTALL_LATER_KEY = "shumi-install-later";
 export const INSTALL_LATER_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -248,7 +252,9 @@ export async function retryOffline(): Promise<void> {
   offline = "pending";
   emit();
   try {
-    const reg = await navigator.serviceWorker.register(WORKER, { scope: "/" });
+    const reg = await navigator.serviceWorker.register(WORKER, {
+      scope: WORKER_SCOPE,
+    });
     track(reg);
     if (!reg.installing && !reg.waiting) await reg.update();
   } catch {
@@ -293,7 +299,7 @@ export function startPwa(): void {
 
   navigator.serviceWorker.addEventListener("message", onMessage);
   navigator.serviceWorker
-    .register(WORKER, { scope: "/" })
+    .register(WORKER, { scope: WORKER_SCOPE })
     .then((reg) => {
       track(reg);
       void reg.update();

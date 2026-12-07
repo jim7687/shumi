@@ -22,6 +22,7 @@ import {
   startPwa,
   type InstallState,
 } from "@/lib/pwa";
+import { withBase } from "@/lib/paths";
 import { useShumiStore } from "@/lib/store";
 
 function useInstallState(): InstallState {
@@ -157,40 +158,46 @@ export async function runInstall(
   if (await promptInstall()) toast.success("shumi is installed.");
 }
 
-/** Home card: Install / Not now, Kakitori-style. */
+/** Home card: Install / Not now, Kakitori-style. Shown whenever we are in a browser tab, not the installed app. */
 export function InstallCard() {
   const state = useInstallState();
   const hydrated = useShumiStore((s) => s.hydrated);
   const onboardingDone = useShumiStore((s) => s.settings.onboardingCompleted);
-  const activityCount = useShumiStore((s) => s.activities.length);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const sync = () => {
-      const offered =
-        state === "prompt" || state === "ios" || state === "embedded";
       const later = getInstallLaterUntil();
       setVisible(
-        Boolean(hydrated && onboardingDone && activityCount > 0) &&
-          offered &&
+        Boolean(hydrated && onboardingDone) &&
+          state !== "installed" &&
           Date.now() >= later,
       );
     };
     sync();
     return onPwaChange(sync);
-  }, [state, hydrated, onboardingDone, activityCount]);
+  }, [state, hydrated, onboardingDone]);
 
   if (!visible) {
     return <InstallSheet open={sheetOpen} onOpenChange={setSheetOpen} />;
   }
+
+  const blurb =
+    state === "ios"
+      ? "Opens from the Home Screen like any app. Safari will no longer clear local data after a week away."
+      : state === "embedded"
+        ? "Open this page in Safari or Chrome, then install from there for full-screen use."
+        : state === "prompt"
+          ? "One tap installs shumi on this device — full screen, like any app."
+          : "Add shumi to your home screen for full-screen use and steadier local storage.";
 
   return (
     <>
       <section className="shumi-panel grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 p-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/icon-192.png"
+          src={withBase("/icon-192.png")}
           alt=""
           width={44}
           height={44}
@@ -198,11 +205,7 @@ export function InstallCard() {
         />
         <div className="min-w-0 space-y-0.5">
           <p className="font-medium leading-snug">Install shumi</p>
-          <p className="text-sm leading-snug text-muted-foreground">
-            {state === "ios"
-              ? "Opens from the Home Screen like any app. Safari will no longer clear local data after a week away."
-              : "Opens from your home screen like any app, full screen."}
-          </p>
+          <p className="text-sm leading-snug text-muted-foreground">{blurb}</p>
         </div>
         <div className="col-span-2 flex gap-2">
           <Button

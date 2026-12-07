@@ -3,12 +3,21 @@ const BUILD = self.location.search.includes("v=")
   ? new URL(self.location.href).searchParams.get("v") || "shumi"
   : "shumi-shell-v1";
 
+/** `/shumi` when hosted on GitHub Pages; empty at the domain root. */
+const BASE = (() => {
+  const path = self.location.pathname;
+  const slash = path.lastIndexOf("/");
+  return slash > 0 ? path.slice(0, slash) : "";
+})();
+
+const asset = (path) => `${BASE}${path.startsWith("/") ? path : `/${path}`}`;
+
 const PRECACHE = [
-  "/",
-  "/manifest.webmanifest",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/apple-touch-icon.png",
+  asset("/"),
+  asset("/manifest.webmanifest"),
+  asset("/icon-192.png"),
+  asset("/icon-512.png"),
+  asset("/apple-touch-icon.png"),
 ];
 
 async function reportProgress(done, total) {
@@ -75,12 +84,12 @@ self.addEventListener("fetch", (event) => {
         try {
           const fresh = await fetch(req);
           const cache = await caches.open(BUILD);
-          void cache.put("/", fresh.clone());
+          void cache.put(asset("/"), fresh.clone());
           return fresh;
         } catch {
           const cache = await caches.open(BUILD);
           return (
-            (await cache.match("/")) ||
+            (await cache.match(asset("/"))) ||
             (await cache.match(req)) ||
             Response.error()
           );
