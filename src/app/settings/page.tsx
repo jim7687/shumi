@@ -16,7 +16,7 @@ export default function SettingsPage() {
   const updateSettings = useShumiStore((s) => s.updateSettings);
   const exportData = useShumiStore((s) => s.exportData);
   const importData = useShumiStore((s) => s.importData);
-  const resetToSeed = useShumiStore((s) => s.resetToSeed);
+  const clearLibrary = useShumiStore((s) => s.clearLibrary);
   const fileRef = useRef<HTMLInputElement>(null);
 
   if (!hydrated) {
@@ -161,22 +161,26 @@ export default function SettingsPage() {
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-        <h2 className="font-medium text-white/80">Reset demo data</h2>
+        <h2 className="font-medium text-white/80">Clear library</h2>
         <p className="text-sm text-white/45">
-          Restores the starter library (Lost Judgment, P3R, Zeta Gundam, etc.).
-          This replaces your current local data.
+          Removes every activity and session from this browser. Export a backup
+          first if you might want it back.
         </p>
         <Button
           variant="outline"
           className="border-white/15 text-white/70"
           onClick={() => {
-            if (confirm("Replace your library with the demo seed?")) {
-              resetToSeed();
-              toast.message("Demo library restored");
+            if (
+              confirm(
+                "Delete your whole library and session history on this device?",
+              )
+            ) {
+              clearLibrary();
+              toast.message("Library cleared");
             }
           }}
         >
-          Reset to seed
+          Clear everything
         </Button>
       </section>
     </div>

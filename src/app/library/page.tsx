@@ -164,7 +164,9 @@ function LibraryInner() {
         ))}
         {filtered.length === 0 && (
           <p className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-white/40">
-            Nothing matches — try clearing filters or add something new.
+            {activities.length === 0
+              ? "Nothing here yet. Tap Add to put your first item on the wishlist."
+              : "Nothing matches — try clearing filters or add something new."}
           </p>
         )}
       </div>

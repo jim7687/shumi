@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { SEED_DATA } from "./seed";
+import { EMPTY_DATA } from "./seed";
 import { createId, defaultProgressForCategory } from "./format";
 import type {
   Activity,
@@ -13,20 +13,6 @@ import type {
   SessionLog,
   Status,
 } from "./types";
-
-// Migrate older Cove local saves before Zustand hydrate
-if (typeof window !== "undefined") {
-  try {
-    const legacy = window.localStorage.getItem("cove-hobby-data");
-    const current = window.localStorage.getItem("shumi-hobby-data");
-    if (legacy && !current) {
-      window.localStorage.setItem("shumi-hobby-data", legacy);
-      window.localStorage.removeItem("cove-hobby-data");
-    }
-  } catch {
-    // ignore
-  }
-}
 
 type NewActivityInput = {
   title: string;
@@ -65,7 +51,7 @@ type ShumiStore = {
   addCustomCategory: (label: string) => string;
   exportData: () => ShumiData;
   importData: (data: ShumiData) => void;
-  resetToSeed: () => void;
+  clearLibrary: () => void;
   activeCount: () => number;
 };
 
@@ -84,9 +70,9 @@ export const useShumiStore = create<ShumiStore>()(
   persist(
     (set, get) => ({
       hydrated: false,
-      activities: SEED_DATA.activities,
-      sessions: SEED_DATA.sessions,
-      settings: SEED_DATA.settings,
+      activities: EMPTY_DATA.activities,
+      sessions: EMPTY_DATA.sessions,
+      settings: EMPTY_DATA.settings,
 
       setHydrated: (v) => set({ hydrated: v }),
 
@@ -250,18 +236,18 @@ export const useShumiStore = create<ShumiStore>()(
         set({
           activities: data.activities,
           sessions: data.sessions ?? [],
-          settings: data.settings ?? SEED_DATA.settings,
+          settings: data.settings ?? EMPTY_DATA.settings,
         });
       },
 
-      resetToSeed: () => {
+      clearLibrary: () => {
         set((s) => ({
-          activities: SEED_DATA.activities,
-          sessions: SEED_DATA.sessions,
+          activities: [],
+          sessions: [],
           settings: {
-            ...SEED_DATA.settings,
-            // Keep intro state — resetting demo data shouldn't re-force onboarding
-            onboardingCompleted: s.settings.onboardingCompleted ?? true,
+            ...s.settings,
+            softLimits: s.settings.softLimits,
+            customCategories: [],
           },
         }));
       },
@@ -270,7 +256,8 @@ export const useShumiStore = create<ShumiStore>()(
         get().activities.filter((a) => a.status === "active").length,
     }),
     {
-      name: "shumi-hobby-data",
+      // v2: empty default library (no personal demo seed)
+      name: "shumi-hobby-data-v2",
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);
       },

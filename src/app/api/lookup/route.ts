@@ -93,7 +93,7 @@ async function searchWikipedia(query: string): Promise<LookupResult[]> {
 
   const res = await fetch(url.toString(), {
     headers: {
-      "Api-User-Agent": "ShumiHobbyApp/1.0 (personal hobby manager; cover lookup)",
+      "Api-User-Agent": "ShumiHobbyApp/1.0 (hobby manager; cover lookup)",
     },
     next: { revalidate: 0 },
   });

@@ -71,7 +71,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
   const addCustomCategory = useShumiStore((s) => s.addCustomCategory);
 
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<CategoryId>("anime");
+  const [category, setCategory] = useState<CategoryId>("other");
   const [customLabel, setCustomLabel] = useState("");
   const [coverUrl, setCoverUrl] = useState<string | undefined>();
   const [description, setDescription] = useState("");

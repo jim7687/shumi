@@ -95,6 +95,21 @@ function DashboardInner() {
         <InstallCard />
       </div>
 
+      {activities.length === 0 && (
+        <section className="shumi-enter shumi-enter-delay-2 space-y-3 rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-5 text-center">
+          <p className="font-[family-name:var(--font-display)] text-xl tracking-tight">
+            Your library is empty
+          </p>
+          <p className="mx-auto max-w-sm text-sm text-white/50">
+            Add the first hobby, show, game, or project you’re into. It lands on
+            the wishlist until you make it active.
+          </p>
+          <div className="flex justify-center pt-1">
+            <QuickAddButton />
+          </div>
+        </section>
+      )}
+
       {suggestion && (
         <section className="shumi-enter shumi-enter-delay-2 overflow-hidden rounded-3xl border border-[oklch(0.72_0.12_185_/0.25)] bg-gradient-to-br from-[oklch(0.22_0.05_200)] to-[oklch(0.15_0.03_210)] p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2">

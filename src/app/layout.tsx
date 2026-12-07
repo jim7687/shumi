@@ -17,7 +17,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: "shumi",
   description:
-    "Personal hobby manager for whatever you’re into.",
+    "Hobby manager for whatever you’re into — active, on hold, up next, wishlist.",
   applicationName: "shumi",
   appleWebApp: {
     capable: true,
