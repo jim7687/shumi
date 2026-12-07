@@ -137,10 +137,22 @@ export function InstallSheet({
         )}
 
         {state !== "ios" && state !== "embedded" && (
-          <p className="text-sm text-foreground/65">
-            Look for “Install”, “Add to Dock”, or “Add to Home Screen” in the
-            browser menu. Chrome, Edge, and Safari usually have one.
-          </p>
+          <div className="space-y-3 text-sm text-foreground/65">
+            <p>
+              On Chrome for desktop, open the address-bar install icon (monitor
+              with a download arrow), or use the menu →{" "}
+              <b className="text-foreground/90">Cast, save, and share</b> →{" "}
+              <b className="text-foreground/90">Install page as app…</b>
+            </p>
+            <p>
+              Edge and Safari offer “Install”, “Add to Dock”, or “Add to Home
+              Screen” in their menus.
+            </p>
+            <p className="text-xs text-foreground/45">
+              Incognito / private windows cannot install apps. Use a normal
+              window, and allow a moment after the page loads.
+            </p>
+          </div>
         )}
       </DialogContent>
     </Dialog>
@@ -197,11 +209,11 @@ export function InstallCard() {
       <section className="shumi-panel grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 p-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={withBase("/icon-192.png")}
+          src={withBase("/icon-mark-192.png")}
           alt=""
           width={44}
           height={44}
-          className="size-11 rounded-xl"
+          className="size-11 shrink-0"
         />
         <div className="min-w-0 space-y-0.5">
           <p className="font-medium leading-snug">Install shumi</p>

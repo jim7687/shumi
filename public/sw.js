@@ -17,6 +17,9 @@ const PRECACHE = [
   asset("/manifest.webmanifest"),
   asset("/icon-192.png"),
   asset("/icon-512.png"),
+  asset("/icon-mark.png"),
+  asset("/icon-mark-192.png"),
+  asset("/icon-maskable-512.png"),
   asset("/apple-touch-icon.png"),
 ];
 

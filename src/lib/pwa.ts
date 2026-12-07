@@ -273,14 +273,33 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
   return registration.installing || registration.waiting ? "found" : "current";
 }
 
+type ShumiWindow = Window & {
+  __shumiPwaStarted?: boolean;
+  __shumiEarlyInstall?: InstallPromptEvent | null;
+};
+
+function adoptEarlyInstall(): void {
+  if (typeof window === "undefined") return;
+  const early = (window as ShumiWindow).__shumiEarlyInstall;
+  if (!early) return;
+  installPrompt = early;
+  (window as ShumiWindow).__shumiEarlyInstall = null;
+  emit();
+}
+
 /** Call once from a client root. Safe to call multiple times. */
 export function startPwa(): void {
   if (typeof window === "undefined") return;
-  if ((window as Window & { __shumiPwaStarted?: boolean }).__shumiPwaStarted) {
+  if ((window as ShumiWindow).__shumiPwaStarted) {
+    adoptEarlyInstall();
     return;
   }
-  (window as Window & { __shumiPwaStarted?: boolean }).__shumiPwaStarted = true;
+  (window as ShumiWindow).__shumiPwaStarted = true;
 
+  adoptEarlyInstall();
+  addEventListener("shumi-install-ready", () => {
+    adoptEarlyInstall();
+  });
   addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     installPrompt = event as InstallPromptEvent;

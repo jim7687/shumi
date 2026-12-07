@@ -3,6 +3,7 @@ import { Fraunces, Outfit } from "next/font/google";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Providers } from "@/components/providers";
+import { PwaBootstrap } from "@/components/pwa-bootstrap";
 import { withBase } from "@/lib/paths";
 import "./globals.css";
 
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${outfit.variable} ${fraunces.variable} h-full`}
     >
       <body className="min-h-full bg-background font-sans text-foreground antialiased">
+        <PwaBootstrap />
         <Providers>
           <AppShell>{children}</AppShell>
         </Providers>
