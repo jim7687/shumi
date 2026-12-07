@@ -78,40 +78,34 @@ export function LibraryView() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search titles…"
+        className="bg-card"
       />
 
-      <div className="space-y-3">
-        <FilterRow>
+      <div className="shumi-panel divide-y divide-border/70 overflow-hidden">
+        <FilterGroup label="Category">
           {cats.map((c) => (
-            <FilterLink
+            <Chip
               key={c.id}
               active={category === c.id}
               onClick={() => setCategory(c.id)}
             >
               {c.label}
-            </FilterLink>
+            </Chip>
           ))}
-        </FilterRow>
+        </FilterGroup>
 
-        <FilterRow>
-          <FilterLink
-            active={status === "all"}
-            onClick={() => setStatus("all")}
-          >
-            Any status
-          </FilterLink>
+        <FilterGroup label="Status">
+          <Chip active={status === "all"} onClick={() => setStatus("all")}>
+            Any
+          </Chip>
           {STATUSES.map((s) => (
-            <FilterLink
-              key={s}
-              active={status === s}
-              onClick={() => setStatus(s)}
-            >
+            <Chip key={s} active={status === s} onClick={() => setStatus(s)}>
               {STATUS_LABELS[s]}
-            </FilterLink>
+            </Chip>
           ))}
-        </FilterRow>
+        </FilterGroup>
 
-        <FilterRow>
+        <FilterGroup label="Sort">
           {(
             [
               ["recent", "Recent"],
@@ -120,15 +114,11 @@ export function LibraryView() {
               ["title", "Title"],
             ] as const
           ).map(([id, label]) => (
-            <FilterLink
-              key={id}
-              active={sort === id}
-              onClick={() => setSort(id)}
-            >
+            <Chip key={id} active={sort === id} onClick={() => setSort(id)}>
               {label}
-            </FilterLink>
+            </Chip>
           ))}
-        </FilterRow>
+        </FilterGroup>
       </div>
 
       <p className="text-xs text-muted-foreground">
@@ -138,12 +128,12 @@ export function LibraryView() {
           : ""}
       </p>
 
-      <div className="border-t border-border">
+      <div className="space-y-2">
         {filtered.map((a) => (
           <ActivityCard key={a.id} activity={a} />
         ))}
         {filtered.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
             {activities.length === 0
               ? "Nothing here yet. Tap Add to put your first item on the wishlist."
               : "Nothing matches — try clearing filters or add something new."}
@@ -154,15 +144,24 @@ export function LibraryView() {
   );
 }
 
-function FilterRow({ children }: { children: React.ReactNode }) {
+function FilterGroup({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="shumi-h-scroll flex gap-x-4 gap-y-1 border-b border-border pb-2">
-      {children}
+    <div className="space-y-2 px-3 py-3">
+      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        {label}
+      </p>
+      <div className="shumi-h-scroll flex gap-1.5">{children}</div>
     </div>
   );
 }
 
-function FilterLink({
+function Chip({
   children,
   active,
   onClick,
@@ -176,10 +175,10 @@ function FilterLink({
       type="button"
       onClick={onClick}
       className={cn(
-        "shrink-0 text-sm transition",
+        "shumi-chip shrink-0 border px-3 py-1.5 text-xs",
         active
-          ? "font-medium text-foreground underline underline-offset-4"
-          : "text-muted-foreground hover:text-foreground",
+          ? "border-primary/30 bg-primary text-primary-foreground"
+          : "border-border/80 bg-background text-muted-foreground hover:border-border hover:text-foreground",
       )}
     >
       {children}

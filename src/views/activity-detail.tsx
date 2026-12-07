@@ -124,19 +124,19 @@ export function ActivityDetailView({ id }: { id: string }) {
 
       <LogTouchButton activity={activity} />
 
-      <section className="space-y-2 border-t border-border pt-5">
-        <h2 className="text-sm font-medium">Status</h2>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
+      <section className="space-y-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Status</h2>
+        <div className="flex flex-wrap gap-1.5">
           {STATUSES.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => changeStatus(s)}
               className={cn(
-                "text-sm transition",
+                "shumi-chip border px-3 py-1.5 text-xs",
                 activity.status === s
-                  ? "font-medium text-foreground underline underline-offset-4"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "border-primary/30 bg-primary text-primary-foreground"
+                  : "border-border/80 bg-card text-muted-foreground hover:text-foreground",
               )}
             >
               {statusLabel(s)}
@@ -149,8 +149,8 @@ export function ActivityDetailView({ id }: { id: string }) {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">Interest</h2>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Interest</h2>
+        <div className="flex flex-wrap gap-1.5">
           {([1, 2, 3, 4, 5] as InterestLevel[]).map((n) => (
             <button
               key={n}
@@ -161,10 +161,10 @@ export function ActivityDetailView({ id }: { id: string }) {
                 toast.message(INTEREST_LABELS[n]);
               }}
               className={cn(
-                "text-sm transition",
+                "shumi-chip border px-3 py-1.5 text-xs",
                 activity.interest === n
-                  ? "font-medium text-foreground underline underline-offset-4"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "border-primary/30 bg-accent text-accent-foreground"
+                  : "border-border/80 bg-card text-muted-foreground hover:text-foreground",
               )}
             >
               {n}
@@ -174,18 +174,18 @@ export function ActivityDetailView({ id }: { id: string }) {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">Priority</h2>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Priority</h2>
+        <div className="flex flex-wrap gap-1.5">
           {([1, 2, 3, 4, 5] as InterestLevel[]).map((n) => (
             <button
               key={n}
               type="button"
               onClick={() => updateActivity(activity.id, { priority: n })}
               className={cn(
-                "text-sm transition",
+                "shumi-chip border px-3 py-1.5 text-xs",
                 activity.priority === n
-                  ? "font-medium text-foreground underline underline-offset-4"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "border-border bg-muted text-foreground"
+                  : "border-border/80 bg-card text-muted-foreground hover:text-foreground",
               )}
             >
               {n}
@@ -194,7 +194,7 @@ export function ActivityDetailView({ id }: { id: string }) {
         </div>
       </section>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-border py-4 text-sm">
+      <dl className="shumi-panel grid grid-cols-2 gap-3 p-4 text-sm">
         <Meta label="Added" value={formatShortDate(activity.dateAdded)} />
         <Meta label="Started" value={formatShortDate(activity.dateStarted)} />
         <Meta
@@ -235,16 +235,18 @@ export function ActivityDetailView({ id }: { id: string }) {
         />
       )}
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-medium">Session history</h2>
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground">
+          Session history
+        </h2>
         {sessions.length === 0 ? (
           <p className="text-sm text-muted-foreground">No logs yet.</p>
         ) : (
-          <ul className="border-t border-border">
+          <ul className="space-y-2">
             {sessions.map((s) => (
               <li
                 key={s.id}
-                className="border-b border-border py-3 text-sm last:border-b-0"
+                className="rounded-xl border border-border/80 bg-card px-3 py-2.5 text-sm"
               >
                 <div className="flex justify-between gap-2">
                   <span>{formatRelative(s.date)}</span>
@@ -312,7 +314,7 @@ function EditForm({
   );
 
   return (
-    <div className="space-y-3 border-t border-border pt-4">
+    <div className="shumi-panel space-y-3 p-4">
       <div className="space-y-1.5">
         <Label>Title</Label>
         <Input

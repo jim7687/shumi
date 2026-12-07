@@ -67,7 +67,7 @@ export function BacklogView() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-2">
+      <div className="flex flex-wrap gap-1.5">
         {(
           [
             ["idle", "Longest idle"],
@@ -80,10 +80,10 @@ export function BacklogView() {
             type="button"
             onClick={() => setSort(id)}
             className={cn(
-              "text-sm transition",
+              "shumi-chip border px-3 py-1.5 text-xs",
               sort === id
-                ? "font-medium text-foreground underline underline-offset-4"
-                : "text-muted-foreground hover:text-foreground",
+                ? "border-primary/30 bg-primary text-primary-foreground"
+                : "border-border/80 bg-card text-muted-foreground hover:text-foreground",
             )}
           >
             {label}
@@ -91,11 +91,11 @@ export function BacklogView() {
         ))}
       </div>
 
-      <div className="border-t border-border">
+      <div className="space-y-3">
         {backlog.map((a) => (
-          <div key={a.id} className="border-b border-border last:border-b-0">
+          <div key={a.id} className="space-y-1.5">
             <ActivityCard activity={a} />
-            <div className="-mt-1 flex justify-end pb-2">
+            <div className="flex justify-end px-1">
               <Button
                 size="xs"
                 variant="ghost"
@@ -108,7 +108,7 @@ export function BacklogView() {
           </div>
         ))}
         {backlog.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
             No in-progress items. Your wishlist is in the library.
           </p>
         )}
@@ -116,7 +116,7 @@ export function BacklogView() {
 
       {reviewing && (
         <div className="fixed inset-x-0 bottom-20 z-50 mx-auto max-w-lg px-4 md:bottom-8 md:left-56">
-          <div className="border border-border bg-popover p-4 text-popover-foreground shadow-sm">
+          <div className="shumi-panel shumi-fade-in p-4 shadow-lg shadow-black/5">
             <div className="mb-3 flex gap-3">
               <Cover
                 src={reviewing.coverUrl}

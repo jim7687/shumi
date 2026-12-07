@@ -27,8 +27,8 @@ export function ActivityCard({
       type="button"
       onClick={() => openActivity(activity.id)}
       className={cn(
-        "group flex w-full gap-3 border-b border-border py-3 text-left transition last:border-b-0 hover:bg-muted/50",
-        compact && "py-2.5",
+        "group flex w-full gap-3 rounded-xl border border-border/80 bg-card p-3 text-left transition hover:border-border hover:bg-accent/40 active:scale-[0.995]",
+        compact && "p-2.5",
       )}
     >
       <Cover
@@ -38,9 +38,9 @@ export function ActivityCard({
         size={compact ? "sm" : "md"}
       />
       <div className="min-w-0 flex-1 space-y-1 self-center">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
           <h3 className="truncate font-medium leading-snug">{activity.title}</h3>
-          <span className="shrink-0 text-xs text-muted-foreground">
+          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
             {statusLabel(activity.status)}
           </span>
         </div>
@@ -54,7 +54,7 @@ export function ActivityCard({
           {progressSummary(activity.progress)}
         </p>
         {!compact && (
-          <p className="text-xs text-muted-foreground/80">
+          <p className="text-xs text-muted-foreground/85">
             Last touch {formatRelative(activity.lastActivityDate)}
             {" · "}
             Interest {activity.interest}/5
@@ -76,15 +76,19 @@ export function ActivityRail({
 }) {
   if (activities.length === 0 && !empty) return null;
   return (
-    <section className="space-y-1">
+    <section className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-medium text-foreground">{title}</h2>
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground">
+          {title}
+        </h2>
         <span className="text-xs text-muted-foreground">{activities.length}</span>
       </div>
       {activities.length === 0 ? (
-        <p className="py-6 text-sm text-muted-foreground">{empty}</p>
+        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
+          {empty}
+        </p>
       ) : (
-        <div className="border-t border-border">
+        <div className="space-y-2">
           {activities.map((a) => (
             <ActivityCard key={a.id} activity={a} />
           ))}

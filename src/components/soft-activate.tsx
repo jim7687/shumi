@@ -60,7 +60,7 @@ export function SoftActivateDialog({
         if (!v) onClose();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-popover sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl bg-popover sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl">
             Active limit
@@ -73,7 +73,7 @@ export function SoftActivateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-3 border-y border-border py-3">
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3">
           <Cover
             src={target.coverUrl}
             title={target.title}

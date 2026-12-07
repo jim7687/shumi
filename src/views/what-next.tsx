@@ -27,7 +27,7 @@ export function WhatNextView() {
   const picked = activities.find((a) => a.id === pickedId);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <header>
         <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight">
           What should I do?
@@ -38,7 +38,7 @@ export function WhatNextView() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-3">
+      <div className="flex flex-wrap gap-1.5">
         {TIME_BUDGETS.map((b) => (
           <button
             key={b.id}
@@ -48,10 +48,10 @@ export function WhatNextView() {
               setPickedId(null);
             }}
             className={cn(
-              "text-sm transition",
+              "shumi-chip border px-3.5 py-2 text-sm",
               budget === b.id
-                ? "font-medium text-foreground underline underline-offset-4"
-                : "text-muted-foreground hover:text-foreground",
+                ? "border-primary/30 bg-primary text-primary-foreground"
+                : "border-border/80 bg-card text-muted-foreground hover:text-foreground",
             )}
           >
             {b.label}
@@ -59,9 +59,9 @@ export function WhatNextView() {
         ))}
       </div>
 
-      <div className="divide-y divide-border border-y border-border">
+      <div className="space-y-3">
         {suggestions.map((s, i) => (
-          <div key={s.activity.id} className="py-5">
+          <div key={s.activity.id} className="shumi-panel p-4">
             <div className="flex gap-4">
               <Cover
                 src={s.activity.coverUrl}
@@ -71,7 +71,9 @@ export function WhatNextView() {
               />
               <div className="min-w-0 flex-1 space-y-3">
                 <div>
-                  <p className="text-xs text-muted-foreground">Option {i + 1}</p>
+                  <p className="text-xs font-medium tracking-wide text-primary">
+                    Option {i + 1}
+                  </p>
                   <button
                     type="button"
                     onClick={() => openActivity(s.activity.id)}
@@ -85,10 +87,7 @@ export function WhatNextView() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => setPickedId(s.activity.id)}
-                  >
+                  <Button size="sm" onClick={() => setPickedId(s.activity.id)}>
                     This one
                   </Button>
                   <Button
@@ -102,7 +101,7 @@ export function WhatNextView() {
               </div>
             </div>
             {pickedId === s.activity.id && picked && (
-              <div className="mt-4 border-t border-border pt-4">
+              <div className="mt-4 border-t border-border pt-4 shumi-fade-in">
                 <p className="mb-2 text-sm text-muted-foreground">
                   Log the session when you’re done, or open the activity and
                   start.
@@ -113,7 +112,7 @@ export function WhatNextView() {
           </div>
         ))}
         {suggestions.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
             Add a few hobbies first, then come back.
           </p>
         )}

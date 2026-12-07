@@ -93,7 +93,7 @@ export function InstallSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-popover sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl bg-popover sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl">
             Install shumi
@@ -187,14 +187,14 @@ export function InstallCard() {
 
   return (
     <>
-      <section className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 border-y border-border py-4">
+      <section className="shumi-panel grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 p-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/icon-192.png"
           alt=""
-          width={40}
-          height={40}
-          className="size-10"
+          width={44}
+          height={44}
+          className="size-11 rounded-xl"
         />
         <div className="min-w-0 space-y-0.5">
           <p className="font-medium leading-snug">Install shumi</p>
@@ -236,7 +236,7 @@ export function InstallSettings() {
 
   if (state === "installed") {
     return (
-      <section className="space-y-2 border-t border-border pt-6">
+      <section className="shumi-panel space-y-2 p-4">
         <h2 className="font-medium">Installed</h2>
         <p className="text-sm text-muted-foreground">
           shumi is running as an installed app on this device.
@@ -246,7 +246,7 @@ export function InstallSettings() {
   }
 
   return (
-    <section className="space-y-3 border-t border-border pt-6">
+    <section className="shumi-panel space-y-3 p-4">
       <h2 className="font-medium">Install shumi</h2>
       <p className="text-sm text-muted-foreground">
         Add it to your home screen for full-screen use

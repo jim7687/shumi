@@ -80,11 +80,11 @@ export function UpdateBanner() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:bottom-6 md:left-56">
       <div
-        className="pointer-events-auto flex w-full max-w-md items-start gap-3 border border-border bg-popover p-3"
+        className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border border-border bg-popover p-3 shadow-lg shadow-black/5 shumi-fade-in"
         role="status"
         aria-live="polite"
       >
-        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center text-muted-foreground">
+        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           {phase === "downloading" ? (
             <Download className="size-4" />
           ) : (

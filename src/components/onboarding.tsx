@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Compass, Library, PauseCircle, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useShumiStore } from "@/lib/store";
+import { cn } from "cn";
 
 const STEPS = [
   {
@@ -50,27 +51,29 @@ export function Onboarding() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-background/70 p-4 backdrop-blur-[2px] sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="shumi-onboarding-title"
     >
-      <div className="w-full max-w-md border border-border bg-popover">
-        <div className="flex items-center justify-between border-b border-border px-5 py-3">
+      <div className="shumi-fade-in-slow w-full max-w-md overflow-hidden rounded-2xl border border-border bg-popover shadow-lg shadow-black/5">
+        <div className="flex items-center justify-between px-5 pt-4">
           <p className="text-xs tracking-[0.16em] text-[var(--shumi-brand)] lowercase">
             shumi
           </p>
           <button
             type="button"
             onClick={finish}
-            className="text-sm text-muted-foreground hover:text-foreground"
+            className="text-sm text-muted-foreground transition hover:text-foreground"
           >
             Skip
           </button>
         </div>
 
-        <div className="space-y-5 px-5 py-6">
-          <Icon className="size-6 text-muted-foreground" strokeWidth={1.5} />
+        <div key={current.id} className="shumi-fade-in space-y-5 px-5 pb-6 pt-5">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Icon className="size-5" strokeWidth={1.75} />
+          </div>
           <div className="space-y-2">
             <h2
               id="shumi-onboarding-title"
@@ -83,9 +86,17 @@ export function Onboarding() {
             </p>
           </div>
 
-          <p className="text-xs text-muted-foreground" aria-hidden>
-            {step + 1} / {STEPS.length}
-          </p>
+          <div className="flex items-center gap-1.5" aria-hidden>
+            {STEPS.map((s, i) => (
+              <span
+                key={s.id}
+                className={cn(
+                  "h-1.5 rounded-full transition-all",
+                  i === step ? "w-6 bg-primary" : "w-1.5 bg-muted-foreground/25",
+                )}
+              />
+            ))}
+          </div>
 
           <div className="flex gap-2">
             {step > 0 && (

@@ -58,7 +58,7 @@ export function SettingsView() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <header>
         <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight">
           Settings
@@ -75,7 +75,7 @@ export function SettingsView() {
         <div
           role="radiogroup"
           aria-label="Theme"
-          className="flex flex-wrap gap-x-5 gap-y-2"
+          className="grid grid-cols-3 gap-2"
         >
           {THEME_OPTIONS.map(({ id, label, icon: Icon }) => {
             const selected = theme === id;
@@ -87,14 +87,14 @@ export function SettingsView() {
                 aria-checked={selected}
                 onClick={() => updateSettings({ theme: id })}
                 className={cn(
-                  "inline-flex items-center gap-2 text-sm transition",
+                  "shumi-chip flex flex-col items-center gap-1.5 border px-3 py-3 text-sm",
                   selected
-                    ? "font-medium text-foreground underline underline-offset-4"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "border-primary/35 bg-primary/10 text-foreground"
+                    : "border-border/80 bg-background/50 text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Icon className="size-4" strokeWidth={selected ? 2.25 : 1.75} />
-                {label}
+                <span>{label}</span>
               </button>
             );
           })}
@@ -111,7 +111,7 @@ export function SettingsView() {
             <Input
               id="cap"
               inputMode="numeric"
-              className="max-w-[8rem]"
+              className="max-w-[8rem] bg-background"
               value={settings.softLimits.softActiveCap}
               onChange={(e) => {
                 const n = Number(e.target.value);
@@ -137,7 +137,7 @@ export function SettingsView() {
                   },
                 })
               }
-              className="size-4 rounded-sm border-border"
+              className="size-4 rounded border-border"
             />
             Confirm when activating past the limit
           </label>
@@ -220,7 +220,7 @@ function SettingsBlock({
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-3 border-t border-border pt-6">
+    <section className="shumi-panel space-y-3 p-4">
       <div>
         <h2 className="font-medium">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>

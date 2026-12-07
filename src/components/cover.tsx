@@ -37,7 +37,7 @@ export function Cover({
   return (
     <div
       className={cn(
-        "relative shrink-0 overflow-hidden rounded-sm bg-[var(--shumi-cover)]",
+        "relative shrink-0 overflow-hidden rounded-lg bg-[var(--shumi-cover)] ring-1 ring-border/70",
         sizes[size],
         className,
       )}
@@ -47,13 +47,13 @@ export function Cover({
         <img
           src={src}
           alt=""
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
           onError={() => setFailed(true)}
           loading="lazy"
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-1.5 text-center">
-          <Icon className="size-4 text-muted-foreground" strokeWidth={1.5} />
+          <Icon className="size-4 text-primary/70" strokeWidth={1.5} />
           <span className="line-clamp-3 text-[10px] leading-tight text-muted-foreground">
             {title}
           </span>

@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { FadeShow } from "@/components/fade-show";
 import { ActivityDetailView } from "@/views/activity-detail";
 import { DashboardView } from "@/views/dashboard";
 import { LibraryView } from "@/views/library";
@@ -135,41 +136,30 @@ export function PersistentTabs() {
   const { tab, activityId } = useTabs();
 
   if (activityId) {
-    return <ActivityDetailView id={activityId} />;
+    return (
+      <div className="shumi-fade-in">
+        <ActivityDetailView id={activityId} />
+      </div>
+    );
   }
 
   return (
     <>
-      <section
-        className={tab === "home" ? undefined : "hidden"}
-        aria-hidden={tab !== "home"}
-      >
+      <FadeShow show={tab === "home"}>
         <DashboardView />
-      </section>
-      <section
-        className={tab === "library" ? undefined : "hidden"}
-        aria-hidden={tab !== "library"}
-      >
+      </FadeShow>
+      <FadeShow show={tab === "library"}>
         <LibraryView />
-      </section>
-      <section
-        className={tab === "next" ? undefined : "hidden"}
-        aria-hidden={tab !== "next"}
-      >
+      </FadeShow>
+      <FadeShow show={tab === "next"}>
         <WhatNextView />
-      </section>
-      <section
-        className={tab === "backlog" ? undefined : "hidden"}
-        aria-hidden={tab !== "backlog"}
-      >
+      </FadeShow>
+      <FadeShow show={tab === "backlog"}>
         <BacklogView />
-      </section>
-      <section
-        className={tab === "settings" ? undefined : "hidden"}
-        aria-hidden={tab !== "settings"}
-      >
+      </FadeShow>
+      <FadeShow show={tab === "settings"}>
         <SettingsView />
-      </section>
+      </FadeShow>
     </>
   );
 }
