@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
       dynamic: 60,
       static: 300,
     },
+    // Avoid the noisy Instant Insights "N" badge on every local-first tab route.
+    instantInsights: {
+      validationLevel: "manual-warning",
+    },
   },
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   turbopack: {

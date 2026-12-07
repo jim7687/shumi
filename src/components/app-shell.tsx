@@ -19,17 +19,17 @@ function ShellBody({ children }: { children: React.ReactNode }) {
           {!isTabRoute && children}
         </main>
       </div>
-      <Suspense fallback={null}>
-        <BottomNav />
-      </Suspense>
+      <BottomNav />
     </div>
   );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <TabsProvider>
-      <ShellBody>{children}</ShellBody>
-    </TabsProvider>
+    <Suspense fallback={null}>
+      <TabsProvider>
+        <ShellBody>{children}</ShellBody>
+      </TabsProvider>
+    </Suspense>
   );
 }

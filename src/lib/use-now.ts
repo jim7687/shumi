@@ -1,12 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState } from "react";
 
-/** Client clock without a mount-effect delay (and without SSR mismatch). */
+/**
+ * Stable client timestamp for the life of the component.
+ * (Do not use useSyncExternalStore + Date.now() — getSnapshot must be cached.)
+ */
 export function useNow(): number {
-  return useSyncExternalStore(
-    () => () => {},
-    () => Date.now(),
-    () => 0,
-  );
+  const [now] = useState(() => Date.now());
+  return now;
 }
