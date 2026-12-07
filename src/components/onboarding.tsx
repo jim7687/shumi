@@ -11,7 +11,7 @@ const STEPS = [
     id: "welcome",
     icon: Sparkles,
     title: "Your hobby manager",
-    body: "Track anime, games, gunpla, and anything else you start. See what’s active, parked, up next, or on the wishlist.",
+    body: "Keep a library of hobbies and media you start. See what’s active, on hold, up next, or on the wishlist.",
   },
   {
     id: "library",

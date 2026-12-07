@@ -2,7 +2,7 @@
 
 A calm personal hobby & entertainment app — ADHD-friendly overview without guilt, streaks, or overdue nags.
 
-**shumi** (趣味) means hobby. It helps you see what’s active, on hold, up next, and on the wishlist; pick something that fits the time you have; and log a light “I spent time on this” touch. **No timers.** Pausing is normal. “Let go” is quiet.
+**shumi** (趣味) means hobby. Track what’s active, on hold, up next, and on the wishlist; pick something that fits the time you have; and log sessions without a timer.
 
 ## Stack
 
