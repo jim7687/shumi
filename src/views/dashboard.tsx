@@ -73,12 +73,9 @@ export function DashboardView() {
             Your library is empty
           </p>
           <p className="mx-auto max-w-sm text-sm text-muted-foreground">
-            Add the first item. New entries go to the wishlist until you set
-            them active.
+            Add the first item with the button above. New entries go to the
+            wishlist until you set them active.
           </p>
-          <div className="flex justify-center pt-1">
-            <QuickAddButton />
-          </div>
         </section>
       )}
 

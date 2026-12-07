@@ -1,14 +1,13 @@
 "use client";
 
 import { cn } from "cn";
-import { Compass, Home, Library, ListTodo, Settings } from "lucide-react";
+import { Compass, Home, Library, Settings } from "lucide-react";
 import { TAB_ITEMS, useTabs, type TabId } from "./tabs";
 
 const ICONS = {
   home: Home,
   library: Library,
   next: Compass,
-  backlog: ListTodo,
   settings: Settings,
 } as const;
 

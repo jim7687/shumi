@@ -14,7 +14,6 @@ import { ActivityDetailView } from "@/views/activity-detail";
 import { DashboardView } from "@/views/dashboard";
 import { LibraryView } from "@/views/library";
 import { WhatNextView } from "@/views/what-next";
-import { BacklogView } from "@/views/backlog";
 import { SettingsView } from "@/views/settings";
 import {
   activityIdFromPath,
@@ -26,7 +25,6 @@ export const TAB_ITEMS = [
   { id: "home", href: "/", label: "Home" },
   { id: "library", href: "/library", label: "Library" },
   { id: "next", href: "/next", label: "Pick" },
-  { id: "backlog", href: "/backlog", label: "Hold" },
   { id: "settings", href: "/settings", label: "Settings" },
 ] as const;
 
@@ -46,7 +44,8 @@ export function tabFromPath(pathname: string): TabId | null {
   if (path === "/") return "home";
   if (path === "/library" || path.startsWith("/library/")) return "library";
   if (path === "/next" || path.startsWith("/next/")) return "next";
-  if (path === "/backlog" || path.startsWith("/backlog/")) return "backlog";
+  // Old Hold tab URLs land on Library (On hold filter covers that use case).
+  if (path === "/backlog" || path.startsWith("/backlog/")) return "library";
   if (path === "/settings" || path.startsWith("/settings/")) return "settings";
   return null;
 }
@@ -156,9 +155,6 @@ export function PersistentTabs() {
       </FadeShow>
       <FadeShow show={tab === "next"}>
         <WhatNextView />
-      </FadeShow>
-      <FadeShow show={tab === "backlog"}>
-        <BacklogView />
       </FadeShow>
       <FadeShow show={tab === "settings"}>
         <SettingsView />
