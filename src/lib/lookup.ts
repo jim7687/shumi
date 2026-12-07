@@ -506,51 +506,58 @@ function cleanWikiUrl(url?: string) {
 }
 
 async function searchVideoGames(query: string): Promise<LookupResult[]> {
-  // Steam + SteamGridDB (via CORS proxy) first — much better cover coverage
-  // than Wikipedia alone, especially for console exclusives.
-  const [steam, sgdb, wikiPages] = await Promise.allSettled([
+  // Prefer catalog sources; qualify Wikipedia as "video game" so actors/franchises
+  // don't dominate when Steam/SteamGridDB are slow or blocked.
+  const [steam, sgdb, wikiGamePages, wikiPlainPages] = await Promise.allSettled([
     searchSteamCatalog(query),
     searchSteamGridDb(query),
+    searchWikipediaPages(`${query} video game`),
     searchWikipediaPages(query),
   ]);
 
-  let pages =
-    wikiPages.status === "fulfilled" ? wikiPages.value : ([] as WikiPage[]);
-  const strongHits = pages.filter(
-    (p) => titleMatchScore(query, p.title) >= 70 || gameyDescription(p),
-  );
-  if (strongHits.length < 3) {
-    try {
-      const more = await searchWikipediaPages(`${query} video game`);
-      const merged = new Map<number, WikiPage>();
-      for (const page of [...pages, ...more]) {
-        if (!merged.has(page.pageid)) merged.set(page.pageid, page);
-      }
-      pages = [...merged.values()];
-    } catch {
-      // keep what we have
+  const pages = new Map<number, WikiPage>();
+  for (const list of [
+    wikiGamePages.status === "fulfilled" ? wikiGamePages.value : [],
+    wikiPlainPages.status === "fulfilled" ? wikiPlainPages.value : [],
+  ]) {
+    for (const page of list) {
+      if (!isLikelyGameWikiPage(page, query)) continue;
+      if (!pages.has(page.pageid)) pages.set(page.pageid, page);
     }
   }
 
   const wikiResults =
-    pages.length > 0
-      ? await enrichWikiCovers(pages, { preferGames: true, query })
+    pages.size > 0
+      ? await enrichWikiCovers([...pages.values()], {
+          preferGames: true,
+          query,
+        })
       : [];
-
-  const filteredWiki = wikiResults.filter((r) => {
-    const sub = (r.subtitle || "").toLowerCase();
-    return !/\b(soundtrack|character|film|album|community|award)\b/.test(sub);
-  });
 
   return mergeGameLookups(query, [
     steam.status === "fulfilled" ? steam.value : [],
     sgdb.status === "fulfilled" ? sgdb.value : [],
-    filteredWiki,
+    wikiResults,
   ]);
 }
 
-function gameyDescription(page: WikiPage): boolean {
-  return /\bvideo game\b/i.test(page.description || "");
+function isLikelyGameWikiPage(page: WikiPage, query: string): boolean {
+  const desc = (page.description || "").toLowerCase();
+  const title = page.title;
+  if (titleMatchScore(query, title) < 35) return false;
+  if (/^list of\b/i.test(title)) return false;
+  if (/\bdisambiguation\b/i.test(title) || /\bcommunity\b/i.test(title)) return false;
+  if (/\b(actor|actress|singer|developer|publisher|composer|director|personality)\b/.test(desc))
+    return false;
+  if (/\(born\b/.test(desc)) return false;
+  if (/\b(franchise|video game series)\b/.test(desc)) return false;
+  if (/\b(law|legal|contract law|topics referred)\b/.test(desc) && !/\bvideo game\b/.test(desc))
+    return false;
+  if (/\b\d{4} video game\b/.test(desc) || /\(video game\)/i.test(title)) {
+    return true;
+  }
+  // Allow a strong title match even without a clean description.
+  return titleMatchScore(query, title) >= 80;
 }
 
 /** Cover/metadata lookup from the browser (GitHub Pages has no API routes). */

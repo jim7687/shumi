@@ -66,6 +66,13 @@ export async function searchSteamCatalog(
 
   return (json?.items ?? [])
     .filter((item) => !item.type || item.type === "app")
+    .filter((item) => titleScore(query, item.name) >= 40)
+    .filter(
+      (item) =>
+        !/\b(soundtrack|ost)\b/i.test(item.name) ||
+        /\b(soundtrack|ost)\b/i.test(query),
+    )
+    .sort((a, b) => titleScore(query, b.name) - titleScore(query, a.name))
     .slice(0, 8)
     .map((item) => {
       const covers = steamCoverCandidates(String(item.id));
@@ -111,6 +118,9 @@ export async function searchSteamGridDb(
   );
   const hits = (json?.data ?? [])
     .filter((h) => h.verified !== false)
+    // Autocomplete is greedy ("lost" for "lost judgment") — keep close titles only.
+    .filter((h) => titleScore(query, h.name) >= 55)
+    .sort((a, b) => titleScore(query, b.name) - titleScore(query, a.name))
     .slice(0, 8);
 
   const results = await Promise.all(
@@ -172,7 +182,7 @@ function unique(urls: Array<string | undefined>): string[] {
   return out;
 }
 
-/** Merge Steam + SteamGridDB + Wikipedia hits; prefer rows that already have art. */
+/** Merge Steam + SteamGridDB + Wikipedia hits; title match beats noisy wiki pages. */
 export function mergeGameLookups(
   query: string,
   groups: LookupResult[][],
@@ -182,28 +192,89 @@ export function mergeGameLookups(
 
   for (const group of groups) {
     for (const item of group) {
+      if (isJunkGameResult(item, query)) continue;
+      if (titleScore(query, item.title) < 35) continue;
       const key = norm(item.title);
       const prev = byKey.get(key);
       if (!prev) {
         byKey.set(key, item);
         continue;
       }
-      byKey.set(key, pickBetter(prev, item));
+      byKey.set(key, pickBetter(prev, item, query));
     }
   }
 
   return [...byKey.values()]
-    .sort((a, b) => {
-      const cover = Number(Boolean(b.coverUrl)) - Number(Boolean(a.coverUrl));
-      if (cover) return cover;
-      return titleScore(q, b.title) - titleScore(q, a.title);
-    })
+    .sort((a, b) => relevanceScore(q, b) - relevanceScore(q, a))
     .slice(0, 10);
 }
 
-function pickBetter(a: LookupResult, b: LookupResult): LookupResult {
-  const aSteam = a.provider === "steam" && /store\.steampowered/.test(a.url || "");
-  const bSteam = b.provider === "steam" && /store\.steampowered/.test(b.url || "");
+/** Drop people, companies, franchises, and other non-game wiki noise. */
+export function isJunkGameResult(item: LookupResult, query = ""): boolean {
+  const title = item.title.toLowerCase();
+  const sub = `${item.subtitle || ""} ${item.description || ""}`.toLowerCase();
+  const q = query.toLowerCase();
+  if (/^list of\b/.test(title)) return true;
+  if (/\bdisambiguation\b/.test(title) || /\bdisambiguation\b/.test(sub)) return true;
+  if (/\bcommunity\b/.test(title)) return true;
+  if (/\b(franchise|media franchise)\b/.test(sub)) return true;
+  if (/\bvideo game series\b/.test(sub)) return true;
+  if (
+    /\b(law|legal|contract law|defendant|topics referred)\b/.test(sub) &&
+    !/\bvideo game\b/.test(sub)
+  ) {
+    return true;
+  }
+  if (/\b(video )?game (developer|publisher|company|designer)\b/.test(sub))
+    return true;
+  if (
+    /\b(actor|actress|singer|composer|director|personality|radio personality|voice actor)\b/.test(
+      sub,
+    )
+  ) {
+    return true;
+  }
+  if (/\(born\b/.test(sub)) return true;
+  if (/\b(character|album|film|award|community)\b/.test(sub)) {
+    // Keep if it's clearly a specific game title page.
+    if (!/\b\d{4} video game\b/.test(sub) && !/\(video game\)/.test(title)) {
+      return true;
+    }
+  }
+  // Steam OSTs / music DLC — only keep when the user asked for a soundtrack.
+  if (/\b(soundtrack|ost)\b/i.test(item.title) && !/\b(soundtrack|ost)\b/i.test(q)) {
+    return true;
+  }
+  return false;
+}
+
+function relevanceScore(query: string, item: LookupResult): number {
+  let score = titleScore(query, item.title) * 4;
+  const sub = (item.subtitle || "").toLowerCase();
+  if (/\b\d{4} video game\b/.test(sub) || /\(video game\)/i.test(item.title)) {
+    score += 20;
+  }
+  if (/store\.steampowered\.com/.test(item.url || "")) score += 18;
+  if (/steamgriddb\.com/.test(item.url || "")) score += 10;
+  if (item.coverUrl) score += 6;
+  if (/\bvideo game series\b|\bfranchise\b|\bdeveloper\b/.test(sub)) score -= 40;
+  // Prefer the compact main title over long DLC/expansion names when scores tie.
+  score -= Math.min(12, Math.max(0, norm(item.title).length - norm(query).length) * 0.35);
+  return score;
+}
+
+function pickBetter(
+  a: LookupResult,
+  b: LookupResult,
+  query: string,
+): LookupResult {
+  const aScore = relevanceScore(query, a);
+  const bScore = relevanceScore(query, b);
+  if (bScore > aScore + 2) return mergeMeta(b, a);
+  if (aScore > bScore + 2) return mergeMeta(a, b);
+
+  const aSteam = /store\.steampowered/.test(a.url || "");
+  const bSteam = /store\.steampowered/.test(b.url || "");
   const aPortrait = /library_600x900|\/grid\//.test(a.coverUrl || "");
   const bPortrait = /library_600x900|\/grid\//.test(b.coverUrl || "");
 
@@ -257,10 +328,34 @@ function norm(value: string): string {
 function titleScore(query: string, title: string): number {
   const q = norm(query);
   const t = norm(title);
+  if (!q || !t) return 0;
   if (t === q) return 100;
-  if (t.startsWith(q) || q.startsWith(t)) return 88;
-  if (t.includes(q)) return Math.max(55, 78 - Math.min(25, t.length - q.length));
+
   const qTokens = q.split(" ").filter((tok) => tok.length > 1);
+  const tTokens = t.split(" ").filter((tok) => tok.length > 1);
+
+  // Title is the query plus a subtitle/DLC suffix.
+  if (t.startsWith(`${q} `) || t.startsWith(q)) return 92;
+
+  // Query starts with title — only strong when title covers most of the query
+  // ("Lost Judgment" query must not rank bare "Lost" highly).
+  if (q.startsWith(t) || q.startsWith(`${t} `)) {
+    if (tTokens.length < qTokens.length) {
+      return (tTokens.length / Math.max(qTokens.length, 1)) * 38;
+    }
+    return 85;
+  }
+
+  if (t.includes(q)) {
+    return Math.max(55, 80 - Math.min(25, t.length - q.length));
+  }
   if (!qTokens.length) return 0;
-  return (qTokens.filter((tok) => t.includes(tok)).length / qTokens.length) * 50;
+  const hits = qTokens.filter((tok) => t.includes(tok)).length;
+  if (hits === qTokens.length) {
+    return Math.max(
+      55,
+      72 - Math.min(20, Math.abs(tTokens.length - qTokens.length) * 4),
+    );
+  }
+  return (hits / qTokens.length) * 42;
 }
