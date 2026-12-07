@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ActivityRail } from "@/components/activity-card";
 import { QuickAddButton } from "@/components/quick-add";
 import { ClientOnly } from "@/components/client-only";
+import { InstallCard } from "@/components/install-prompt";
 import { useShumiStore } from "@/lib/store";
 import { suggestWhatNext } from "@/lib/recommend";
 import { formatMinutes, formatRelative } from "@/lib/format";
@@ -88,6 +89,10 @@ function DashboardInner() {
             activities.reduce((n, a) => n + a.totalMinutes, 0),
           )}
         />
+      </div>
+
+      <div className="shumi-enter shumi-enter-delay-1">
+        <InstallCard />
       </div>
 
       {suggestion && (

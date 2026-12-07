@@ -20,13 +20,16 @@ npm run dev
 
 Open [http://localhost:3847](http://localhost:3847).
 
-## iPhone (PWA)
+## Install (PWA)
 
-1. Open the site in **Safari**
-2. Share → **Add to Home Screen**
-3. Launch from the icon — no Apple Developer account required
+shumi uses a Kakitori-style install flow:
 
-Data stays in that browser profile. Use **More → Export JSON** before switching devices.
+- Home card with **Install** / **Not now** (snoozes for two weeks)
+- On iPhone: Share → Add to Home Screen instructions (export first if you already have data)
+- On Chromium: native install prompt when the browser allows it
+- Update banner with download progress, then Restart / Later
+
+No Apple Developer account required. Data stays in that browser profile. Use **More → Export JSON** before switching devices or installing on iOS.
 
 ## What shipped in v1
 

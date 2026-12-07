@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 
+const buildId =
+  process.env.NEXT_PUBLIC_BUILD_ID ||
+  `shumi-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Date.now().toString(36)}`;
+
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_BUILD_ID: buildId,
+  },
+  // Hide the floating Next.js / Turbopack "N" badge in dev.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   allowedDevOrigins: ["127.0.0.1", "localhost"],

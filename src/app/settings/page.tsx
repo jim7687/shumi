@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CheckUpdateButton } from "@/components/update-banner";
+import { InstallSettings } from "@/components/install-prompt";
 import { useShumiStore } from "@/lib/store";
 import type { ShumiData } from "@/lib/types";
 
@@ -131,17 +133,15 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      <InstallSettings />
+
       <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-        <h2 className="font-medium">Install on iPhone</h2>
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-white/55">
-          <li>Open shumi in Safari.</li>
-          <li>Tap Share → Add to Home Screen.</li>
-          <li>Open it from the icon. It runs like an app (PWA).</li>
-        </ol>
-        <p className="text-xs text-white/40">
-          No Apple Developer account needed. Data stays on the device/browser
-          profile you installed from.
+        <h2 className="font-medium">Updates</h2>
+        <p className="text-sm text-white/50">
+          Production builds can download updates in the background. A banner
+          appears when a restart is ready.
         </p>
+        <CheckUpdateButton />
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
