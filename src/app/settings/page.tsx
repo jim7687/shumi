@@ -154,7 +154,6 @@ export default function SettingsPage() {
           className="border-white/15"
           onClick={() => {
             updateSettings({ onboardingCompleted: false });
-            toast.message("Intro will show next");
           }}
         >
           Replay intro
