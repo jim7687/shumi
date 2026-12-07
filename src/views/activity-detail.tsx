@@ -163,7 +163,7 @@ export function ActivityDetailView({ id }: { id: string }) {
               className={cn(
                 "shumi-chip border px-3 py-1.5 text-xs",
                 activity.interest === n
-                  ? "border-primary/30 bg-accent text-accent-foreground"
+                  ? "border-primary/40 bg-primary/15 text-foreground"
                   : "border-border/80 bg-card text-muted-foreground hover:text-foreground",
               )}
             >
@@ -184,7 +184,7 @@ export function ActivityDetailView({ id }: { id: string }) {
               className={cn(
                 "shumi-chip border px-3 py-1.5 text-xs",
                 activity.priority === n
-                  ? "border-border bg-muted text-foreground"
+                  ? "border-primary/40 bg-primary/15 text-foreground"
                   : "border-border/80 bg-card text-muted-foreground hover:text-foreground",
               )}
             >
