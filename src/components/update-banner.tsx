@@ -46,7 +46,7 @@ function ProgressBar({
         />
       </div>
       {!moving && (
-        <span className="min-w-[2.5em] text-right text-xs tabular-nums text-white/45">
+        <span className="min-w-[2.5em] text-right text-xs tabular-nums text-foreground/45">
           {Math.round(share * 100)}%
         </span>
       )}
@@ -80,11 +80,11 @@ export function UpdateBanner() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:bottom-6 md:left-56">
       <div
-        className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border border-white/12 bg-[oklch(0.16_0.03_210_/0.96)] p-3 shadow-2xl backdrop-blur-md"
+        className="pointer-events-auto flex w-full max-w-md items-start gap-3 border border-border bg-popover p-3"
         role="status"
         aria-live="polite"
       >
-        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/8 text-[oklch(0.82_0.08_185)]">
+        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center text-muted-foreground">
           {phase === "downloading" ? (
             <Download className="size-4" />
           ) : (
@@ -96,7 +96,7 @@ export function UpdateBanner() {
             <>
               <div>
                 <p className="font-medium leading-snug">Downloading a new version</p>
-                <p className="text-xs text-white/45">
+                <p className="text-xs text-foreground/45">
                   Keep going. Nothing changes until you restart.
                 </p>
               </div>
@@ -107,7 +107,7 @@ export function UpdateBanner() {
             <>
               <div>
                 <p className="font-medium leading-snug">Restarting</p>
-                <p className="text-xs text-white/45">One moment.</p>
+                <p className="text-xs text-foreground/45">One moment.</p>
               </div>
               <ProgressBar progress={null} indeterminate />
             </>
@@ -120,7 +120,7 @@ export function UpdateBanner() {
                     ? "shumi was updated"
                     : "A new version of shumi is ready"}
                 </p>
-                <p className="text-xs text-white/45">
+                <p className="text-xs text-foreground/45">
                   {elsewhere
                     ? "Another window took the new version. Restart this one to use it."
                     : "Restarting takes a moment. Your library stays on this device."}
@@ -129,7 +129,6 @@ export function UpdateBanner() {
               <div className="flex gap-2">
                 <Button
                   size="sm"
-                  className="bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
                   onClick={() => applyUpdate()}
                 >
                   Restart
@@ -137,7 +136,7 @@ export function UpdateBanner() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-white/55"
+                  className="text-foreground/55"
                   onClick={() => postponeUpdate()}
                 >
                   Later
@@ -160,7 +159,7 @@ export function CheckUpdateButton() {
     <div className="space-y-2">
       <Button
         variant="outline"
-        className="border-white/15"
+
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -191,7 +190,7 @@ export function CheckUpdateButton() {
       >
         Check for updates
       </Button>
-      <p className="text-xs text-white/40">
+      <p className="text-xs text-foreground/40">
         {status ?? (id !== "shumi-dev" ? `Build ${id}` : "Dev build")}
       </p>
     </div>

@@ -29,7 +29,7 @@ import {
   type CategoryId,
   type Status,
 } from "@/lib/types";
-import type { LookupResult } from "@/app/api/lookup/route";
+import { lookupMedia, type LookupResult } from "@/lib/lookup";
 
 export function QuickAddButton({
   defaultOpen,
@@ -40,17 +40,14 @@ export function QuickAddButton({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button
-          size="default"
-          className="gap-1.5 bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)] hover:bg-[oklch(0.78_0.11_185)]"
-        >
+        <Button size="default" className="gap-1.5">
           <Plus className="size-4" />
           Add
         </Button>
       </SheetTrigger>
       <SheetContent
         side="bottom"
-        className="max-h-[92dvh] overflow-y-auto rounded-t-3xl border-white/10 bg-[oklch(0.15_0.025_210)] md:inset-y-0 md:right-0 md:left-auto md:h-full md:max-h-none md:w-full md:max-w-md md:rounded-none"
+        className="max-h-[92dvh] overflow-y-auto rounded-none bg-popover md:inset-y-0 md:right-0 md:left-auto md:h-full md:max-h-none md:w-full md:max-w-md md:rounded-none"
       >
         <SheetHeader>
           <SheetTitle className="font-[family-name:var(--font-display)] text-xl">
@@ -105,14 +102,8 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
     const t = setTimeout(async () => {
       setLooking(true);
       try {
-        const res = await fetch("/api/lookup", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: lookupQ, category }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Lookup failed");
-        setResults(data.results ?? []);
+        const results = await lookupMedia(lookupQ, category);
+        setResults(results);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Lookup failed");
       } finally {
@@ -215,25 +206,25 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
       <div className="space-y-2">
         <Label>Find cover & details</Label>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/35" />
+          <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-foreground/35" />
           <Input
             value={lookupQ}
             onChange={(e) => setLookupQ(e.target.value)}
             placeholder="Search the web…"
-            className="border-white/10 bg-white/5 pl-9"
+            className=" pl-9"
           />
           {looking && (
-            <Loader2 className="absolute top-2.5 right-3 size-4 animate-spin text-white/50" />
+            <Loader2 className="absolute top-2.5 right-3 size-4 animate-spin text-foreground/50" />
           )}
         </div>
         {results.length > 0 && (
-          <ul className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-black/20 p-1">
+          <ul className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-foreground/10 bg-background/20 p-1">
             {results.map((r) => (
               <li key={`${r.provider}-${r.id}`}>
                 <button
                   type="button"
                   onClick={() => applyResult(r)}
-                  className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/8"
+                  className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-foreground/8"
                 >
                   <Cover
                     src={r.coverUrl}
@@ -243,7 +234,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
                   />
                   <div className="min-w-0">
                     <p className="truncate text-sm">{r.title}</p>
-                    <p className="truncate text-xs text-white/40">
+                    <p className="truncate text-xs text-foreground/40">
                       {r.subtitle || r.provider}
                     </p>
                   </div>
@@ -262,7 +253,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
             category={category}
             size="lg"
           />
-          <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-xs text-white/70 hover:bg-white/8">
+          <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg border  px-2 py-1.5 text-xs text-foreground/70 hover:bg-foreground/8">
             <Upload className="size-3.5" />
             Upload
             <input
@@ -281,7 +272,6 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="What did you find?"
-              className="border-white/10 bg-white/5"
             />
           </div>
           <div className="space-y-1.5">
@@ -290,7 +280,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
               value={category}
               onValueChange={(v) => setCategory(v as CategoryId)}
             >
-              <SelectTrigger className="w-full border-white/10 bg-white/5">
+              <SelectTrigger className="w-full ">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -310,12 +300,11 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
           value={newCat}
           onChange={(e) => setNewCat(e.target.value)}
           placeholder="New custom category"
-          className="border-white/10 bg-white/5"
         />
         <Button
           type="button"
           variant="outline"
-          className="shrink-0 border-white/15"
+          className="shrink-0 border-foreground/15"
           onClick={() => {
             if (!newCat.trim()) return;
             const id = addCustomCategory(newCat.trim());
@@ -331,21 +320,21 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
-          className="flex-1 bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
+          className="flex-1"
           onClick={() => save("wishlist")}
         >
           Save to wishlist
         </Button>
         <Button
           variant="secondary"
-          className="flex-1 bg-white/10"
+          className="flex-1 bg-foreground/10"
           onClick={() => save("up-next")}
         >
           Up next
         </Button>
         <Button
           variant="outline"
-          className="flex-1 border-white/15"
+          className="flex-1 border-foreground/15"
           onClick={() => save("active")}
         >
           Start active

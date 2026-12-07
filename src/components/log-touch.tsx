@@ -26,11 +26,9 @@ export function LogTouchButton({ activity }: { activity: Activity }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="w-full bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)] hover:bg-[oklch(0.78_0.11_185)]">
-          I spent time on this
-        </Button>
+        <Button className="w-full">I spent time on this</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/10 bg-[oklch(0.16_0.025_210)] sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-popover sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-[family-name:var(--font-display)]">
             Quick log
@@ -143,7 +141,6 @@ function LogTouchForm({
           value={minutes}
           onChange={(e) => setMinutes(e.target.value)}
           placeholder="e.g. 25"
-          className="border-white/10 bg-white/5"
         />
       </div>
 
@@ -154,7 +151,6 @@ function LogTouchForm({
             inputMode="numeric"
             value={episode}
             onChange={(e) => setEpisode(e.target.value)}
-            className="border-white/10 bg-white/5"
           />
         </div>
       )}
@@ -167,7 +163,6 @@ function LogTouchForm({
               inputMode="decimal"
               value={hours}
               onChange={(e) => setHours(e.target.value)}
-              className="border-white/10 bg-white/5"
             />
           </div>
           <div className="space-y-1.5">
@@ -175,7 +170,6 @@ function LogTouchForm({
             <Input
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="border-white/10 bg-white/5"
             />
           </div>
         </div>
@@ -199,11 +193,6 @@ function LogTouchForm({
                 type="button"
                 size="xs"
                 variant={gunplaStage === s ? "default" : "outline"}
-                className={
-                  gunplaStage === s
-                    ? "bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
-                    : "border-white/15"
-                }
                 onClick={() => setGunplaStage(s)}
               >
                 {s}
@@ -220,7 +209,6 @@ function LogTouchForm({
             inputMode="numeric"
             value={customCurrent}
             onChange={(e) => setCustomCurrent(e.target.value)}
-            className="border-white/10 bg-white/5"
           />
         </div>
       )}
@@ -234,11 +222,6 @@ function LogTouchForm({
               type="button"
               size="xs"
               variant={enjoyment === n ? "default" : "outline"}
-              className={
-                enjoyment === n
-                  ? "bg-[oklch(0.78_0.1_70)] text-[oklch(0.2_0.03_60)]"
-                  : "border-white/15"
-              }
               onClick={() => setEnjoyment(n)}
               title={INTEREST_LABELS[n]}
             >
@@ -255,11 +238,6 @@ function LogTouchForm({
             type="button"
             size="sm"
             variant={continueNext === true ? "default" : "outline"}
-            className={
-              continueNext === true
-                ? "bg-white/20"
-                : "border-white/15"
-            }
             onClick={() => setContinueNext(true)}
           >
             Yes
@@ -268,11 +246,6 @@ function LogTouchForm({
             type="button"
             size="sm"
             variant={continueNext === false ? "default" : "outline"}
-            className={
-              continueNext === false
-                ? "bg-white/20"
-                : "border-white/15"
-            }
             onClick={() => setContinueNext(false)}
           >
             Not sure
@@ -287,13 +260,11 @@ function LogTouchForm({
           onChange={(e) => setNote(e.target.value)}
           rows={2}
           placeholder="Anything you want to remember"
-          className="border-white/10 bg-white/5"
         />
       </div>
 
       <div className="flex flex-col gap-2">
         <Button
-          className="bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
           onClick={() => save(false)}
         >
           Save log

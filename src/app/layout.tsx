@@ -35,7 +35,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f1c22",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f8fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1c22" },
+  ],
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -46,9 +49,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`dark ${outfit.variable} ${fraunces.variable} h-full`}
+      suppressHydrationWarning
+      className={`${outfit.variable} ${fraunces.variable} h-full`}
     >
-      <body className="min-h-full font-sans">
+      <body className="min-h-full bg-background font-sans text-foreground antialiased">
         <Providers>
           <AppShell>{children}</AppShell>
         </Providers>

@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 export type LookupResult = {
   id: string;
   title: string;
@@ -10,11 +8,6 @@ export type LookupResult = {
   provider: "anilist" | "wikipedia" | "steam";
   url?: string;
   estimatedSessionMinutes?: number;
-};
-
-type Body = {
-  query: string;
-  category?: string;
 };
 
 async function searchAniList(
@@ -35,20 +28,15 @@ async function searchAniList(
               episodes
               coverImage { large }
               siteUrl
-              format
-              averageScore
             }
           }
         }
       `,
       variables: { search: query, type },
     }),
-    next: { revalidate: 0 },
   });
 
-  if (!res.ok) {
-    throw new Error(`AniList error ${res.status}`);
-  }
+  if (!res.ok) throw new Error(`AniList error ${res.status}`);
 
   const json = (await res.json()) as {
     data?: {
@@ -95,7 +83,6 @@ async function searchWikipedia(query: string): Promise<LookupResult[]> {
     headers: {
       "Api-User-Agent": "ShumiHobbyApp/1.0 (hobby manager; cover lookup)",
     },
-    next: { revalidate: 0 },
   });
   if (!res.ok) throw new Error(`Wikipedia error ${res.status}`);
   const json = (await res.json()) as {
@@ -132,7 +119,7 @@ async function searchSteam(query: string): Promise<LookupResult[]> {
   url.searchParams.set("l", "english");
   url.searchParams.set("cc", "US");
 
-  const res = await fetch(url.toString(), { next: { revalidate: 0 } });
+  const res = await fetch(url.toString());
   if (!res.ok) throw new Error(`Steam error ${res.status}`);
   const json = (await res.json()) as {
     items?: Array<{ id: number; name: string; tiny_image?: string }>;
@@ -173,55 +160,45 @@ function cleanWikiUrl(url?: string) {
   }
 }
 
-export async function POST(request: Request) {
-  try {
-    const body = (await request.json()) as Body;
-    const query = body.query?.trim();
-    if (!query || query.length < 2) {
-      return NextResponse.json(
-        { error: "Enter at least 2 characters" },
-        { status: 400 },
-      );
-    }
+/** Cover/metadata lookup from the browser (GitHub Pages has no API routes). */
+export async function lookupMedia(
+  query: string,
+  category = "other",
+): Promise<LookupResult[]> {
+  const q = query.trim();
+  if (q.length < 2) throw new Error("Enter at least 2 characters");
 
-    const category = body.category ?? "other";
-    let results: LookupResult[] = [];
-
-    if (category === "anime") {
-      results = await searchAniList(query, "ANIME");
-    } else if (category === "video-games") {
-      const [steam, wiki] = await Promise.allSettled([
-        searchSteam(query),
-        searchWikipedia(query),
-      ]);
-      const steamHits = steam.status === "fulfilled" ? steam.value : [];
-      const wikiHits = wiki.status === "fulfilled" ? wiki.value : [];
-      // Prefer Steam covers when available; fill with Wikipedia
-      const seen = new Set(steamHits.map((r) => r.title.toLowerCase()));
-      results = [
-        ...steamHits,
-        ...wikiHits.filter((w) => !seen.has(w.title.toLowerCase())),
-      ].slice(0, 10);
-    } else if (category === "gunpla") {
-      results = await searchWikipedia(`${query} Gunpla OR Gundam model`);
-      if (results.length < 3) {
-        const more = await searchWikipedia(query);
-        results = [...results, ...more].slice(0, 10);
-      }
-    } else {
-      const [wiki, anime] = await Promise.allSettled([
-        searchWikipedia(query),
-        searchAniList(query, "ANIME"),
-      ]);
-      results = [
-        ...(wiki.status === "fulfilled" ? wiki.value : []),
-        ...(anime.status === "fulfilled" ? anime.value : []),
-      ].slice(0, 10);
-    }
-
-    return NextResponse.json({ results });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Lookup failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+  if (category === "anime") {
+    return searchAniList(q, "ANIME");
   }
+  if (category === "video-games") {
+    const [steam, wiki] = await Promise.allSettled([
+      searchSteam(q),
+      searchWikipedia(q),
+    ]);
+    const steamHits = steam.status === "fulfilled" ? steam.value : [];
+    const wikiHits = wiki.status === "fulfilled" ? wiki.value : [];
+    const seen = new Set(steamHits.map((r) => r.title.toLowerCase()));
+    return [
+      ...steamHits,
+      ...wikiHits.filter((w) => !seen.has(w.title.toLowerCase())),
+    ].slice(0, 10);
+  }
+  if (category === "gunpla") {
+    let results = await searchWikipedia(`${q} Gunpla OR Gundam model`);
+    if (results.length < 3) {
+      const more = await searchWikipedia(q);
+      results = [...results, ...more].slice(0, 10);
+    }
+    return results;
+  }
+
+  const [wiki, anime] = await Promise.allSettled([
+    searchWikipedia(q),
+    searchAniList(q, "ANIME"),
+  ]);
+  return [
+    ...(wiki.status === "fulfilled" ? wiki.value : []),
+    ...(anime.status === "fulfilled" ? anime.value : []),
+  ].slice(0, 10);
 }

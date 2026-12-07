@@ -38,16 +38,16 @@ function useInstallState(): InstallState {
 function IosSteps({ hasLibrary }: { hasLibrary: boolean }) {
   const safari = iosBrowser() === "safari";
   return (
-    <ol className="list-decimal space-y-3 pl-5 text-sm text-white/65">
+    <ol className="list-decimal space-y-3 pl-5 text-sm text-foreground/65">
       {hasLibrary && (
         <li>
-          <b className="text-white/90">Export a backup first.</b> On iPhone the
-          installed app keeps its own storage and starts empty. Use More →
+          <b className="text-foreground/90">Export a backup first.</b> On iPhone the
+          installed app keeps its own storage and starts empty. Use Settings →
           Export JSON, then import after install.
         </li>
       )}
       <li>
-        <b className="text-white/90">
+        <b className="text-foreground/90">
           Tap Share{" "}
           <Share className="inline size-3.5 align-[-0.15em]" aria-label="Share" />
           .
@@ -57,7 +57,7 @@ function IosSteps({ hasLibrary }: { hasLibrary: boolean }) {
           : "It is in the address bar, or in the browser menu."}
       </li>
       <li>
-        <b className="text-white/90">
+        <b className="text-foreground/90">
           Choose “Add to Home Screen”{" "}
           <PlusSquare
             className="inline size-3.5 align-[-0.15em]"
@@ -70,9 +70,9 @@ function IosSteps({ hasLibrary }: { hasLibrary: boolean }) {
           : "If it is missing, open this page in Safari."}
       </li>
       <li>
-        <b className="text-white/90">Open shumi from the Home Screen.</b>{" "}
+        <b className="text-foreground/90">Open shumi from the Home Screen.</b>{" "}
         {hasLibrary
-          ? "Then open More → Import JSON and restore your backup."
+          ? "Then open Settings → Import JSON and restore your backup."
           : "It opens full screen."}
       </li>
     </ol>
@@ -93,12 +93,12 @@ export function InstallSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/10 bg-[oklch(0.16_0.025_210)] sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-popover sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl">
             Install shumi
           </DialogTitle>
-          <DialogDescription className="text-white/55">
+          <DialogDescription className="text-foreground/55">
             {state === "ios"
               ? "On iPhone and iPad, web apps are installed from the Share menu."
               : state === "embedded"
@@ -110,14 +110,14 @@ export function InstallSheet({
         {state === "ios" && <IosSteps hasLibrary={hasLibrary} />}
 
         {state === "embedded" && (
-          <div className="space-y-3 text-sm text-white/65">
+          <div className="space-y-3 text-sm text-foreground/65">
             <p>
               Open this page in Safari or Chrome first. Look for “Open in
               browser” in the menu, or copy the link.
             </p>
             <Button
               variant="outline"
-              className="border-white/15"
+
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(
@@ -131,12 +131,12 @@ export function InstallSheet({
             >
               Copy link
             </Button>
-            {linkNote && <p className="text-xs text-white/45">{linkNote}</p>}
+            {linkNote && <p className="text-xs text-foreground/45">{linkNote}</p>}
           </div>
         )}
 
         {state !== "ios" && state !== "embedded" && (
-          <p className="text-sm text-white/65">
+          <p className="text-sm text-foreground/65">
             Look for “Install”, “Add to Dock”, or “Add to Home Screen” in the
             browser menu. Chrome, Edge, and Safari usually have one.
           </p>
@@ -187,18 +187,18 @@ export function InstallCard() {
 
   return (
     <>
-      <section className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-4">
+      <section className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 border-y border-border py-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/icon-192.png"
           alt=""
-          width={44}
-          height={44}
-          className="size-11 rounded-full ring-1 ring-white/10"
+          width={40}
+          height={40}
+          className="size-10"
         />
         <div className="min-w-0 space-y-0.5">
           <p className="font-medium leading-snug">Install shumi</p>
-          <p className="text-[0.8125rem] leading-snug text-white/50">
+          <p className="text-sm leading-snug text-muted-foreground">
             {state === "ios"
               ? "Opens from the Home Screen like any app. Safari will no longer clear local data after a week away."
               : "Opens from your home screen like any app, full screen."}
@@ -206,7 +206,7 @@ export function InstallCard() {
         </div>
         <div className="col-span-2 flex gap-2">
           <Button
-            className="flex-1 gap-1.5 bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
+            className="flex-1 gap-1.5"
             onClick={() => void runInstall(() => setSheetOpen(true))}
           >
             <Download className="size-4" />
@@ -214,7 +214,7 @@ export function InstallCard() {
           </Button>
           <Button
             variant="ghost"
-            className="flex-1 text-white/55"
+            className="flex-1 text-muted-foreground"
             onClick={() => {
               snoozeInstall();
               setVisible(false);
@@ -236,9 +236,9 @@ export function InstallSettings() {
 
   if (state === "installed") {
     return (
-      <section className="space-y-2 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
+      <section className="space-y-2 border-t border-border pt-6">
         <h2 className="font-medium">Installed</h2>
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-muted-foreground">
           shumi is running as an installed app on this device.
         </p>
       </section>
@@ -246,15 +246,15 @@ export function InstallSettings() {
   }
 
   return (
-    <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
+    <section className="space-y-3 border-t border-border pt-6">
       <h2 className="font-medium">Install shumi</h2>
-      <p className="text-sm text-white/50">
+      <p className="text-sm text-muted-foreground">
         Add it to your home screen for full-screen use
         {state === "ios" ? " and more reliable local storage on iPhone." : "."}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
-          className="gap-1.5 bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
+          className="gap-1.5"
           onClick={() => {
             clearInstallSnooze();
             void runInstall(() => setSheetOpen(true));

@@ -100,11 +100,16 @@ export type SoftLimits = {
   warnOnNewWhileActive: boolean;
 };
 
+/** Auto follows the OS; Light/Dark override it from Settings. */
+export type ThemePreference = "auto" | "light" | "dark";
+
 export type ShumiSettings = {
   softLimits: SoftLimits;
   customCategories: { id: string; label: string }[];
   /** When false/undefined, show the first-run intro once. */
   onboardingCompleted?: boolean;
+  /** Appearance: follow system by default. */
+  theme?: ThemePreference;
 };
 
 export type ShumiData = {

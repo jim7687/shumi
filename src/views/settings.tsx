@@ -1,14 +1,26 @@
 "use client";
 
 import { useRef } from "react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CheckUpdateButton } from "@/components/update-banner";
 import { InstallSettings } from "@/components/install-prompt";
 import { useShumiStore } from "@/lib/store";
-import type { ShumiData } from "@/lib/types";
+import type { ShumiData, ThemePreference } from "@/lib/types";
+
+const THEME_OPTIONS: {
+  id: ThemePreference;
+  label: string;
+  icon: typeof Sun;
+}[] = [
+  { id: "auto", label: "Auto", icon: Monitor },
+  { id: "light", label: "Light", icon: Sun },
+  { id: "dark", label: "Dark", icon: Moon },
+];
 
 export function SettingsView() {
   const settings = useShumiStore((s) => s.settings);
@@ -17,6 +29,7 @@ export function SettingsView() {
   const importData = useShumiStore((s) => s.importData);
   const clearLibrary = useShumiStore((s) => s.clearLibrary);
   const fileRef = useRef<HTMLInputElement>(null);
+  const theme = settings.theme ?? "auto";
 
   function downloadBackup() {
     const data = exportData();
@@ -45,77 +58,99 @@ export function SettingsView() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <header>
         <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight">
-          More
+          Settings
         </h1>
-        <p className="mt-1 text-sm text-white/50">
-          Limits, backups, and install options.
+        <p className="mt-1 text-sm text-muted-foreground">
+          Appearance, limits, backups, and install options.
         </p>
       </header>
 
-      <section className="space-y-4 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-        <h2 className="font-medium">Active limit</h2>
-        <p className="text-sm text-white/50">
-          When activating past this count, shumi asks whether to put another
-          item on hold or proceed.
-        </p>
-        <div className="space-y-1.5">
-          <Label htmlFor="cap">Max active items</Label>
-          <Input
-            id="cap"
-            inputMode="numeric"
-            className="max-w-[8rem] border-white/10 bg-white/5"
-            value={settings.softLimits.softActiveCap}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              if (!Number.isFinite(n) || n < 1) return;
-              updateSettings({
-                softLimits: {
-                  ...settings.softLimits,
-                  softActiveCap: Math.min(20, Math.round(n)),
-                },
-              });
-            }}
-          />
+      <SettingsBlock
+        title="Appearance"
+        description="Auto follows your system setting. Light and Dark lock the look."
+      >
+        <div
+          role="radiogroup"
+          aria-label="Theme"
+          className="flex flex-wrap gap-x-5 gap-y-2"
+        >
+          {THEME_OPTIONS.map(({ id, label, icon: Icon }) => {
+            const selected = theme === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => updateSettings({ theme: id })}
+                className={cn(
+                  "inline-flex items-center gap-2 text-sm transition",
+                  selected
+                    ? "font-medium text-foreground underline underline-offset-4"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4" strokeWidth={selected ? 2.25 : 1.75} />
+                {label}
+              </button>
+            );
+          })}
         </div>
-        <label className="flex items-center gap-2 text-sm text-white/70">
-          <input
-            type="checkbox"
-            checked={settings.softLimits.warnOnNewWhileActive}
-            onChange={(e) =>
-              updateSettings({
-                softLimits: {
-                  ...settings.softLimits,
-                  warnOnNewWhileActive: e.target.checked,
-                },
-              })
-            }
-            className="size-4 rounded border-white/20 bg-white/10"
-          />
-          Confirm when activating past the limit
-        </label>
-      </section>
+      </SettingsBlock>
 
-      <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-        <h2 className="font-medium">Backup</h2>
-        <p className="text-sm text-white/50">
-          Data lives in this browser (local-first). Export regularly if you
-          switch devices.
-        </p>
+      <SettingsBlock
+        title="Active limit"
+        description="When activating past this count, shumi asks whether to put another item on hold or proceed."
+      >
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="cap">Max active items</Label>
+            <Input
+              id="cap"
+              inputMode="numeric"
+              className="max-w-[8rem]"
+              value={settings.softLimits.softActiveCap}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (!Number.isFinite(n) || n < 1) return;
+                updateSettings({
+                  softLimits: {
+                    ...settings.softLimits,
+                    softActiveCap: Math.min(20, Math.round(n)),
+                  },
+                });
+              }}
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={settings.softLimits.warnOnNewWhileActive}
+              onChange={(e) =>
+                updateSettings({
+                  softLimits: {
+                    ...settings.softLimits,
+                    warnOnNewWhileActive: e.target.checked,
+                  },
+                })
+              }
+              className="size-4 rounded-sm border-border"
+            />
+            Confirm when activating past the limit
+          </label>
+        </div>
+      </SettingsBlock>
+
+      <SettingsBlock
+        title="Backup"
+        description="Data lives in this browser (local-first). Export regularly if you switch devices."
+      >
         <div className="flex flex-wrap gap-2">
-          <Button
-            className="bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
-            onClick={downloadBackup}
-          >
-            Export JSON
-          </Button>
-          <Button
-            variant="outline"
-            className="border-white/15"
-            onClick={() => fileRef.current?.click()}
-          >
+          <Button onClick={downloadBackup}>Export JSON</Button>
+          <Button variant="outline" onClick={() => fileRef.current?.click()}>
             Import JSON
           </Button>
           <input
@@ -126,44 +161,37 @@ export function SettingsView() {
             onChange={(e) => onImport(e.target.files?.[0])}
           />
         </div>
-      </section>
+      </SettingsBlock>
 
       <InstallSettings />
 
-      <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-        <h2 className="font-medium">Updates</h2>
-        <p className="text-sm text-white/50">
-          Production builds can download updates in the background. A banner
-          appears when a restart is ready.
-        </p>
+      <SettingsBlock
+        title="Updates"
+        description="Production builds can download updates in the background. A banner appears when a restart is ready."
+      >
         <CheckUpdateButton />
-      </section>
+      </SettingsBlock>
 
-      <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-        <h2 className="font-medium">Intro</h2>
-        <p className="text-sm text-white/50">
-          Replay the short first-run walkthrough anytime.
-        </p>
+      <SettingsBlock
+        title="Intro"
+        description="Replay the short first-run walkthrough anytime."
+      >
         <Button
           variant="outline"
-          className="border-white/15"
           onClick={() => {
             updateSettings({ onboardingCompleted: false });
           }}
         >
           Replay intro
         </Button>
-      </section>
+      </SettingsBlock>
 
-      <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-        <h2 className="font-medium text-white/80">Clear library</h2>
-        <p className="text-sm text-white/45">
-          Removes every activity and session from this browser. Export a backup
-          first if you might want it back.
-        </p>
+      <SettingsBlock
+        title="Clear library"
+        description="Removes every activity and session from this browser. Export a backup first if you might want it back."
+      >
         <Button
           variant="outline"
-          className="border-white/15 text-white/70"
           onClick={() => {
             if (
               confirm(
@@ -177,7 +205,27 @@ export function SettingsView() {
         >
           Clear everything
         </Button>
-      </section>
+      </SettingsBlock>
     </div>
+  );
+}
+
+function SettingsBlock({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-3 border-t border-border pt-6">
+      <div>
+        <h2 className="font-medium">{title}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </section>
   );
 }

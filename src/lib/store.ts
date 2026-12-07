@@ -233,10 +233,19 @@ export const useShumiStore = create<ShumiStore>()(
         if (!data || data.version !== 1 || !Array.isArray(data.activities)) {
           throw new Error("Invalid shumi backup file");
         }
+        const incoming = data.settings ?? EMPTY_DATA.settings;
         set({
           activities: data.activities,
           sessions: data.sessions ?? [],
-          settings: data.settings ?? EMPTY_DATA.settings,
+          settings: {
+            ...EMPTY_DATA.settings,
+            ...incoming,
+            softLimits: {
+              ...EMPTY_DATA.settings.softLimits,
+              ...(incoming.softLimits ?? {}),
+            },
+            theme: incoming.theme ?? EMPTY_DATA.settings.theme,
+          },
         });
       },
 
@@ -248,6 +257,7 @@ export const useShumiStore = create<ShumiStore>()(
             ...s.settings,
             softLimits: s.settings.softLimits,
             customCategories: [],
+            theme: s.settings.theme ?? "auto",
           },
         }));
       },

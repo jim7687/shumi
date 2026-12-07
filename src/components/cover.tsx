@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { cn } from "cn";
-import { Gamepad2, Clapperboard, Wrench, Sparkles } from "lucide-react";
+import { Clapperboard, Gamepad2, Package, Wrench } from "lucide-react";
 import type { CategoryId } from "@/lib/types";
 
 const iconFor = (category: CategoryId) => {
   if (category === "anime") return Clapperboard;
   if (category === "video-games") return Gamepad2;
   if (category === "gunpla") return Wrench;
-  return Sparkles;
+  return Package;
 };
 
 export function Cover({
@@ -28,16 +28,16 @@ export function Cover({
   const [failed, setFailed] = useState(false);
   const Icon = iconFor(category);
   const sizes = {
-    sm: "h-16 w-12",
-    md: "h-28 w-20",
-    lg: "h-40 w-28",
-    hero: "h-52 w-36 sm:h-64 sm:w-44",
+    sm: "h-14 w-10",
+    md: "h-24 w-[4.5rem]",
+    lg: "h-36 w-24",
+    hero: "h-48 w-32 sm:h-56 sm:w-40",
   };
 
   return (
     <div
       className={cn(
-        "relative shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-[oklch(0.28_0.04_210)] to-[oklch(0.18_0.03_200)] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)] ring-1 ring-white/10",
+        "relative shrink-0 overflow-hidden rounded-sm bg-[var(--shumi-cover)]",
         sizes[size],
         className,
       )}
@@ -47,14 +47,14 @@ export function Cover({
         <img
           src={src}
           alt=""
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+          className="h-full w-full object-cover"
           onError={() => setFailed(true)}
           loading="lazy"
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center">
-          <Icon className="size-5 text-[oklch(0.78_0.08_185)] opacity-80" />
-          <span className="line-clamp-3 text-[10px] leading-tight text-white/50">
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-1.5 text-center">
+          <Icon className="size-4 text-muted-foreground" strokeWidth={1.5} />
+          <span className="line-clamp-3 text-[10px] leading-tight text-muted-foreground">
             {title}
           </span>
         </div>

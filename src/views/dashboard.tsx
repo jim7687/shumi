@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ActivityRail } from "@/components/activity-card";
 import { QuickAddButton } from "@/components/quick-add";
 import { InstallCard } from "@/components/install-prompt";
@@ -11,13 +10,12 @@ import { formatMinutes, formatRelative } from "@/lib/format";
 import { useNow } from "@/lib/use-now";
 import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
-import { Compass } from "lucide-react";
 
 export function DashboardView() {
   const activities = useShumiStore((s) => s.activities);
   const sessions = useShumiStore((s) => s.sessions);
   const now = useNow();
-  const { go } = useTabs();
+  const { go, openActivity } = useTabs();
 
   const active = activities.filter((a) => a.status === "active");
   const onHold = activities.filter((a) => a.status === "on-hold");
@@ -38,42 +36,42 @@ export function DashboardView() {
   const recentSessions = sessions.slice(0, 4);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <header className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-xs tracking-[0.2em] text-[oklch(0.72_0.1_185)] lowercase">
+          <p className="text-xs tracking-[0.16em] text-[var(--shumi-brand)] lowercase">
             shumi
           </p>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-white sm:text-4xl">
+          <h1 className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight sm:text-4xl">
             Overview
           </h1>
-          <p className="mt-1 max-w-md text-sm text-white/50">
+          <p className="mt-1 max-w-md text-sm text-muted-foreground">
             Active items, holds, wishlist, and recent sessions.
           </p>
         </div>
         <QuickAddButton />
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
         <Stat label="Active" value={String(active.length)} />
         <Stat label="On hold" value={String(onHold.length)} />
-        <Stat label="In progress-ish" value={String(unfinished.length)} />
+        <Stat label="In progress" value={String(unfinished.length)} />
         <Stat
           label="Logged time"
           value={formatMinutes(
             activities.reduce((n, a) => n + a.totalMinutes, 0),
           )}
         />
-      </div>
+      </dl>
 
       <InstallCard />
 
       {activities.length === 0 && (
-        <section className="space-y-3 rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-5 text-center">
+        <section className="space-y-3 border-y border-border py-8 text-center">
           <p className="font-[family-name:var(--font-display)] text-xl tracking-tight">
             Your library is empty
           </p>
-          <p className="mx-auto max-w-sm text-sm text-white/50">
+          <p className="mx-auto max-w-sm text-sm text-muted-foreground">
             Add the first item. New entries go to the wishlist until you set
             them active.
           </p>
@@ -84,24 +82,22 @@ export function DashboardView() {
       )}
 
       {suggestion && (
-        <section className="overflow-hidden rounded-3xl border border-[oklch(0.72_0.12_185_/0.25)] bg-gradient-to-br from-[oklch(0.22_0.05_200)] to-[oklch(0.15_0.03_210)] p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[oklch(0.82_0.08_185)]">
-              <Compass className="shumi-pulse size-4" />
-              <h2 className="text-sm font-medium">Suggested next</h2>
-            </div>
+        <section className="space-y-3 border-y border-border py-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium">Suggested next</h2>
             <Button
               size="sm"
               variant="ghost"
-              className="text-white/60"
+              className="text-muted-foreground"
               onClick={() => go("next")}
             >
               More options
             </Button>
           </div>
-          <Link
-            href={`/activity/${suggestion.activity.id}`}
-            className="flex gap-4 rounded-2xl transition hover:bg-white/[0.03]"
+          <button
+            type="button"
+            onClick={() => openActivity(suggestion.activity.id)}
+            className="flex w-full gap-4 text-left"
           >
             <Cover
               src={suggestion.activity.coverUrl}
@@ -113,13 +109,15 @@ export function DashboardView() {
               <p className="font-[family-name:var(--font-display)] text-xl leading-tight">
                 {suggestion.activity.title}
               </p>
-              <p className="text-sm text-white/55">{suggestion.reason}</p>
+              <p className="text-sm text-muted-foreground">
+                {suggestion.reason}
+              </p>
             </div>
-          </Link>
+          </button>
         </section>
       )}
 
-      <div className="space-y-8">
+      <div className="space-y-10">
         <ActivityRail
           title="Active now"
           activities={active}
@@ -132,31 +130,30 @@ export function DashboardView() {
           <ActivityRail title="Recently completed" activities={completed} />
         )}
 
-        <section className="space-y-3">
-          <h2 className="text-sm font-medium tracking-wide text-white/55 uppercase">
-            Recent touches
-          </h2>
+        <section className="space-y-1">
+          <h2 className="text-sm font-medium">Recent touches</h2>
           {recentSessions.length === 0 ? (
-            <p className="text-sm text-white/40">
+            <p className="py-4 text-sm text-muted-foreground">
               When you spend time on something, it shows up here.
             </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="border-t border-border">
               {recentSessions.map((s) => {
                 const act = activities.find((a) => a.id === s.activityId);
                 if (!act) return null;
                 return (
-                  <li key={s.id}>
-                    <Link
-                      href={`/activity/${act.id}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2.5 text-sm hover:bg-white/[0.05]"
+                  <li key={s.id} className="border-b border-border last:border-b-0">
+                    <button
+                      type="button"
+                      onClick={() => openActivity(act.id)}
+                      className="flex w-full items-center justify-between gap-3 py-3 text-left text-sm hover:bg-muted/50"
                     >
                       <span className="truncate">{act.title}</span>
-                      <span className="shrink-0 text-xs text-white/40">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         {s.minutes ? `${s.minutes}m · ` : ""}
                         {formatRelative(s.date)}
                       </span>
-                    </Link>
+                    </button>
                   </li>
                 );
               })}
@@ -170,13 +167,11 @@ export function DashboardView() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-white/8 bg-white/[0.03] px-3 py-3">
-      <p className="text-[11px] tracking-wide text-white/40 uppercase">
-        {label}
-      </p>
-      <p className="mt-1 font-[family-name:var(--font-display)] text-2xl text-white/95">
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-[family-name:var(--font-display)] text-2xl">
         {value}
-      </p>
+      </dd>
     </div>
   );
 }

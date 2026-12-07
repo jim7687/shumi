@@ -60,20 +60,20 @@ export function SoftActivateDialog({
         if (!v) onClose();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/10 bg-[oklch(0.16_0.025_210)] sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-popover sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl">
             Active limit
           </DialogTitle>
-          <DialogDescription className="text-white/55">
+          <DialogDescription className="text-foreground/55">
             {actives.length} items are already active
             {cap ? ` (limit ${cap})` : ""}. Activate{" "}
-            <span className="text-white/80">{target.title}</span>, put one on
+            <span className="text-foreground/80">{target.title}</span>, put one on
             hold, or leave this in Up next.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+        <div className="flex items-center gap-3 border-y border-border py-3">
           <Cover
             src={target.coverUrl}
             title={target.title}
@@ -82,28 +82,23 @@ export function SoftActivateDialog({
           />
           <div>
             <p className="font-medium">{target.title}</p>
-            <p className="text-xs text-white/45">Choose an action.</p>
+            <p className="text-xs text-foreground/45">Choose an action.</p>
           </div>
         </div>
 
         {!pickingPause ? (
           <div className="flex flex-col gap-2">
-            <Button
-              className="bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
-              onClick={activateAnyway}
-            >
+            <Button onClick={activateAnyway}>
               Activate
             </Button>
             <Button
               variant="secondary"
-              className="bg-white/10"
               onClick={() => setPickingPause(true)}
             >
               Put one on hold first
             </Button>
             <Button
               variant="outline"
-              className="border-white/15"
               onClick={keepUpNext}
             >
               Keep in Up next
@@ -111,7 +106,7 @@ export function SoftActivateDialog({
           </div>
         ) : (
           <div className="space-y-2">
-            <p className="text-sm text-white/55">
+            <p className="text-sm text-foreground/55">
               Select an active item to move to On hold:
             </p>
             {actives.map((a) => (
@@ -119,7 +114,7 @@ export function SoftActivateDialog({
                 key={a.id}
                 type="button"
                 onClick={() => pauseAndActivate(a.id)}
-                className="flex w-full items-center gap-3 rounded-xl border border-white/10 px-3 py-2 text-left hover:bg-white/5"
+                className="flex w-full items-center gap-3 border-b border-border py-2 text-left hover:bg-muted/50"
               >
                 <Cover
                   src={a.coverUrl}

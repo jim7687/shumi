@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import type { Status } from "@/lib/types";
 import { formatRelative, formatMinutes } from "@/lib/format";
 import { Cover } from "@/components/cover";
+import { cn } from "cn";
 
 export function BacklogView() {
   const activities = useShumiStore((s) => s.activities);
@@ -61,12 +62,12 @@ export function BacklogView() {
         <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight">
           On the back burner
         </h1>
-        <p className="mt-1 max-w-lg text-sm text-white/50">
+        <p className="mt-1 max-w-lg text-sm text-muted-foreground">
           Active, on-hold, and up-next items. Sort and review status here.
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-2">
         {(
           [
             ["idle", "Longest idle"],
@@ -74,27 +75,31 @@ export function BacklogView() {
             ["time", "Time invested"],
           ] as const
         ).map(([id, label]) => (
-          <Button
+          <button
             key={id}
-            size="sm"
-            variant={sort === id ? "default" : "outline"}
-            className={sort === id ? "bg-white/15" : "border-white/15"}
+            type="button"
             onClick={() => setSort(id)}
+            className={cn(
+              "text-sm transition",
+              sort === id
+                ? "font-medium text-foreground underline underline-offset-4"
+                : "text-muted-foreground hover:text-foreground",
+            )}
           >
             {label}
-          </Button>
+          </button>
         ))}
       </div>
 
-      <div className="space-y-2">
+      <div className="border-t border-border">
         {backlog.map((a) => (
-          <div key={a.id} className="space-y-2">
+          <div key={a.id} className="border-b border-border last:border-b-0">
             <ActivityCard activity={a} />
-            <div className="flex justify-end px-1">
+            <div className="-mt-1 flex justify-end pb-2">
               <Button
                 size="xs"
                 variant="ghost"
-                className="text-white/50"
+                className="text-muted-foreground"
                 onClick={() => setReviewId(a.id)}
               >
                 Quick review
@@ -103,7 +108,7 @@ export function BacklogView() {
           </div>
         ))}
         {backlog.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-white/40">
+          <p className="py-10 text-center text-sm text-muted-foreground">
             No in-progress items. Your wishlist is in the library.
           </p>
         )}
@@ -111,7 +116,7 @@ export function BacklogView() {
 
       {reviewing && (
         <div className="fixed inset-x-0 bottom-20 z-50 mx-auto max-w-lg px-4 md:bottom-8 md:left-56">
-          <div className="rounded-3xl border border-white/15 bg-[oklch(0.14_0.025_210_/0.95)] p-4 shadow-2xl backdrop-blur-xl">
+          <div className="border border-border bg-popover p-4 text-popover-foreground shadow-sm">
             <div className="mb-3 flex gap-3">
               <Cover
                 src={reviewing.coverUrl}
@@ -121,26 +126,21 @@ export function BacklogView() {
               />
               <div className="min-w-0">
                 <p className="truncate font-medium">{reviewing.title}</p>
-                <p className="text-xs text-white/45">
+                <p className="text-xs text-muted-foreground">
                   Last touch {formatRelative(reviewing.lastActivityDate)} ·{" "}
                   {formatMinutes(reviewing.totalMinutes)} invested · interest{" "}
                   {reviewing.interest}/5
                 </p>
               </div>
             </div>
-            <p className="mb-3 text-sm text-white/55">Set a new status:</p>
+            <p className="mb-3 text-sm text-muted-foreground">Set a new status:</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button
-                size="sm"
-                className="bg-[oklch(0.72_0.12_185)] text-[oklch(0.16_0.03_210)]"
-                onClick={() => decide("active")}
-              >
+              <Button size="sm" onClick={() => decide("active")}>
                 Resume
               </Button>
               <Button
                 size="sm"
                 variant="secondary"
-                className="bg-white/10"
                 onClick={() => decide("on-hold")}
               >
                 Keep on hold
@@ -148,7 +148,6 @@ export function BacklogView() {
               <Button
                 size="sm"
                 variant="outline"
-                className="border-white/15"
                 onClick={() => decide("wishlist")}
               >
                 Wishlist
@@ -156,7 +155,6 @@ export function BacklogView() {
               <Button
                 size="sm"
                 variant="outline"
-                className="border-white/15 text-white/70"
                 onClick={() => decide("let-go")}
               >
                 Let go
@@ -164,7 +162,7 @@ export function BacklogView() {
             </div>
             <Button
               variant="ghost"
-              className="mt-2 w-full text-white/40"
+              className="mt-2 w-full text-muted-foreground"
               onClick={() => setReviewId(null)}
             >
               Close

@@ -4,12 +4,17 @@ Hobby manager for tracking what’s active, on hold, up next, and on the wishlis
 
 **shumi** (趣味) means hobby.
 
+## Live
+
+Hosted on GitHub Pages: [https://jim7687.github.io/shumi/](https://jim7687.github.io/shumi/)
+
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
 - Local-first storage (Zustand + `localStorage`)
 - PWA install flow (home card, iOS howto sheet, update toast)
-- Cover lookup via AniList, Steam, and Wikipedia (server API routes)
+- Cover lookup via AniList, Steam, and Wikipedia (client-side)
+- Appearance: Auto / Light / Dark (follows system by default)
 
 ## Run locally
 
@@ -20,6 +25,14 @@ npm run dev
 
 Open [http://localhost:3847](http://localhost:3847).
 
+Static export (same as Pages):
+
+```bash
+GITHUB_PAGES=true npm run build
+```
+
+Output lands in `out/` with base path `/shumi`.
+
 ## Install (PWA)
 
 - Home card with **Install** / **Not now** (snoozes for two weeks)
@@ -27,11 +40,11 @@ Open [http://localhost:3847](http://localhost:3847).
 - On Chromium: native install prompt when the browser allows it
 - Update banner with download progress, then Restart / Later
 
-Data stays in that browser profile. Use **More → Export JSON** before switching devices or installing on iOS.
+Data stays in that browser profile. Use **Settings → Export JSON** before switching devices or installing on iOS.
 
 ## Features
 
-- Short, skippable first-run onboarding (replay from More)
+- Short, skippable first-run onboarding (replay from Settings)
 - Dashboard overview + “what next” pick
 - Library with filters/sort
 - Activity detail (status, interest, progress, edit/delete)
@@ -40,7 +53,8 @@ Data stays in that browser profile. Use **More → Export JSON** before switchin
 - Session logging (optional minutes / progress / rating — no timer)
 - Back burner review (resume / hold / wishlist / let go)
 - Export / import backup
+- Theme: Auto (system), Light, or Dark from Settings
 
 ## Note on covers
 
-Lookups use public sources (AniList, Steam, Wikipedia) by category. You can always upload your own cover.
+Lookups use public sources (AniList, Steam, Wikipedia) by category. Steam may be blocked by CORS in some browsers; you can always upload your own cover.

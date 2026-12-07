@@ -10,6 +10,7 @@ export const EMPTY_DATA: ShumiData = {
     },
     customCategories: [],
     onboardingCompleted: false,
+    theme: "auto",
   },
   sessions: [],
   activities: [],

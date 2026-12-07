@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>shumi</title>
+    <script>
+      (function () {
+        var base = "/shumi";
+        var path = location.pathname + location.search + location.hash;
+        sessionStorage.setItem("shumi-redirect", path);
+        location.replace(base + "/");
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
