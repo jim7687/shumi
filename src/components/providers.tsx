@@ -19,7 +19,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
       {children}
       <Onboarding />
       <UpdateBanner />
-      <Toaster position="top-center" richColors closeButton />
+      <Toaster
+        position="bottom-center"
+        richColors
+        closeButton
+        // Kakitori: float messages above the tab bar, never under the notch.
+        offset={{ bottom: "1.5rem" }}
+        mobileOffset={{
+          bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
+        }}
+      />
     </ThemeProvider>
   );
 }
