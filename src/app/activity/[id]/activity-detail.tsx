@@ -152,7 +152,7 @@ export function ActivityDetail({
           ))}
         </div>
         <p className="text-xs text-white/35">
-          On hold can stay forever. “Let go” is quiet — not a failure label.
+          On hold parks an item. Let go removes it from your active backlog.
         </p>
       </section>
 

@@ -136,7 +136,7 @@ export default function SettingsPage() {
         <ol className="list-decimal space-y-1 pl-5 text-sm text-white/55">
           <li>Open shumi in Safari.</li>
           <li>Tap Share → Add to Home Screen.</li>
-          <li>Open it from the icon — it runs like an app (PWA).</li>
+          <li>Open it from the icon. It runs like an app (PWA).</li>
         </ol>
         <p className="text-xs text-white/40">
           No Apple Developer account needed. Data stays on the device/browser

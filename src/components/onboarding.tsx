@@ -10,26 +10,26 @@ const STEPS = [
   {
     id: "welcome",
     icon: Sparkles,
-    title: "shumi is for hobbies — not homework",
-    body: "A calm place for anime, games, gunpla, and whatever you’re into. No streaks. No overdue. Pausing is normal.",
+    title: "Your hobby manager",
+    body: "Track anime, games, gunpla, and anything else you start. See what’s active, parked, up next, or on the wishlist.",
   },
   {
     id: "library",
     icon: Library,
-    title: "Keep everything visible",
-    body: "Add things lightly — title is enough. New finds land on your wishlist. Move them to Up next or Active when you’re ready.",
+    title: "Build your library",
+    body: "Add a title (and a cover if you want). New items go to Wishlist by default. Promote them to Up next or Active when you start.",
   },
   {
     id: "hold",
     icon: PauseCircle,
-    title: "On hold can stay forever",
-    body: "Lose momentum? Park it. Soft awareness if you activate a lot at once — never a hard stop. “Let go” is quiet, not failure.",
+    title: "Statuses that match reality",
+    body: "Use On hold when you pause something. Completing and letting go are both available. If you activate a lot at once, shumi can warn you without blocking.",
   },
   {
     id: "pick",
     icon: Compass,
-    title: "Stuck? Ask what to do",
-    body: "Pick how much free time you have and shumi suggests a few options. Afterward, tap “I spent time on this” — no timers.",
+    title: "Pick and log",
+    body: "On Pick, choose how much time you have and get a few suggestions. When you finish a session, log it with “I spent time on this.” There is no timer.",
   },
 ] as const;
 
@@ -119,7 +119,7 @@ export function Onboarding() {
                 else setStep((s) => s + 1);
               }}
             >
-              {isLast ? "Start exploring" : "Next"}
+              {isLast ? "Open shumi" : "Next"}
             </Button>
           </div>
         </div>

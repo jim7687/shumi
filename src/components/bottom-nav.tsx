@@ -26,7 +26,7 @@ export function BottomNav() {
           <p className="font-[family-name:var(--font-display)] text-2xl tracking-tight text-[oklch(0.92_0.03_185)]">
             shumi
           </p>
-          <p className="text-xs text-white/45">your hobbies, gently</p>
+          <p className="text-xs text-white/45">hobby manager</p>
         </div>
         {items.map(({ href, label, icon: Icon }) => {
           const active =

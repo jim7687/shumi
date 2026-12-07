@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "shumi",
     short_name: "shumi",
     description:
-      "Personal hobby & entertainment library. Calm overview, gentle next picks, no guilt.",
+      "Personal hobby manager for anime, games, gunpla, and more.",
     start_url: "/",
     display: "standalone",
     background_color: "#0f1c22",

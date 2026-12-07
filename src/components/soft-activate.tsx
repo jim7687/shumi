@@ -39,7 +39,7 @@ export function SoftActivateDialog({
 
   function activateAnyway() {
     setStatus(target!.id, "active");
-    toast.success("Activated — do what feels good");
+    toast.success("Marked active");
     onClose();
   }
 
@@ -52,7 +52,7 @@ export function SoftActivateDialog({
   function pauseAndActivate(pauseId: string) {
     setStatus(pauseId, "on-hold");
     setStatus(target!.id, "active");
-    toast.success("Swapped gently — paused one, activated another");
+    toast.success("Paused one and activated the other");
     onClose();
   }
 
@@ -66,13 +66,13 @@ export function SoftActivateDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/10 bg-[oklch(0.16_0.025_210)] sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl">
-            Heads up — not a stop sign
+            Active limit check
           </DialogTitle>
           <DialogDescription className="text-white/55">
             You already have {actives.length} active
-            {cap ? ` (soft comfort zone around ${cap})` : ""}. You can still
-            start <span className="text-white/80">{target.title}</span> —
-            this is just awareness.
+            {cap ? ` (configured comfort count: ${cap})` : ""}. You can still
+            activate <span className="text-white/80">{target.title}</span>,
+            or free a slot first.
           </DialogDescription>
         </DialogHeader>
 
@@ -85,7 +85,7 @@ export function SoftActivateDialog({
           />
           <div>
             <p className="font-medium">{target.title}</p>
-            <p className="text-xs text-white/45">Want to make room, or not?</p>
+            <p className="text-xs text-white/45">Choose how to proceed.</p>
           </div>
         </div>
 

@@ -40,7 +40,7 @@ export function suggestWhatNext(
       .slice(0, count)
       .map((activity) => ({
         activity,
-        reason: "Nothing in motion — a wishlist pick if you feel like starting.",
+        reason: "No active items yet. Wishlist option.",
         score: activity.interest,
       }));
   }
@@ -80,22 +80,21 @@ export function suggestWhatNext(
       recentlyStarted +
       daySalt * 0.15;
 
-    let reason = "Matches the time you have.";
+    let reason = "Fits the time you selected.";
     if (activity.interest >= 5) {
-      reason = "You're excited about this one.";
+      reason = "High interest rating.";
     } else if (idle > 21 && activity.interest >= 3) {
-      reason = "It's been a while — gentle reconnect, no pressure.";
+      reason = "Not touched recently, interest still solid.";
     } else if (recentlyStarted) {
-      reason = "Still fresh — good momentum window.";
+      reason = "Started recently.";
     } else if (activity.status === "on-hold" && activity.interest >= 4) {
-      reason = "On hold, but interest is still high.";
+      reason = "On hold with high interest.";
     } else if (activity.status === "up-next") {
-      reason = "You already marked this as up next.";
+      reason = "Already in Up next.";
     }
 
-    // Micro sessions: prefer anime episodes / light custom
     if (budget === "micro" && activity.progress.kind === "anime") {
-      reason = "One episode fits a short window.";
+      reason = "Short session: one episode fits.";
     }
 
     return { activity, reason, score: score * fits };

@@ -57,11 +57,11 @@ function BacklogInner() {
       setStatus(reviewing.id, status);
       toast.message(
         status === "on-hold"
-          ? "Still on hold — totally fine"
+          ? "Kept on hold"
           : status === "wishlist"
-            ? "Moved back to wishlist"
+            ? "Moved to wishlist"
             : status === "let-go"
-              ? "Let go — no guilt"
+              ? "Marked as let go"
               : "Updated",
       );
     }
@@ -75,8 +75,7 @@ function BacklogInner() {
           On the back burner
         </h1>
         <p className="mt-1 max-w-lg text-sm text-white/50">
-          Started, paused, or waiting. This is a shelf — not a to-do list. On
-          hold forever is a valid choice.
+          Items you’ve started, paused, or lined up. Sort and review when you want.
         </p>
       </header>
 

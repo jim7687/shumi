@@ -49,8 +49,7 @@ function WhatNextInner() {
           What should I do?
         </h1>
         <p className="mt-1 max-w-lg text-sm text-white/50">
-          Tell shumi how much time you have. You’ll get a few options — not a
-          lecture about finishing things.
+          Choose how much time you have. shumi suggests a few activities that fit.
         </p>
       </header>
 
@@ -127,8 +126,7 @@ function WhatNextInner() {
             {pickedId === s.activity.id && picked && (
               <div className="mt-4 border-t border-white/10 pt-4">
                 <p className="mb-2 text-sm text-white/55">
-                  Nice. Log a touch when you’re done — or skip if you just want
-                  to dive in.
+                  Log the session when you’re done, or open the activity and start.
                 </p>
                 <LogTouchButton activity={picked} />
               </div>

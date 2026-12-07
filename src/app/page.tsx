@@ -69,10 +69,10 @@ function DashboardInner() {
             shumi
           </p>
           <h1 className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-white sm:text-4xl">
-            your hobbies
+            Overview
           </h1>
           <p className="mt-1 max-w-md text-sm text-white/50">
-            See what’s in motion — pause anytime. Nothing here is overdue.
+            Active items, holds, wishlist, and recent sessions.
           </p>
         </div>
         <QuickAddButton />
@@ -95,7 +95,7 @@ function DashboardInner() {
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[oklch(0.82_0.08_185)]">
               <Compass className="shumi-pulse size-4" />
-              <h2 className="text-sm font-medium">A gentle pick</h2>
+              <h2 className="text-sm font-medium">Suggested next</h2>
             </div>
             <Button asChild size="sm" variant="ghost" className="text-white/60">
               <Link href="/next">More options</Link>
@@ -125,7 +125,7 @@ function DashboardInner() {
         <ActivityRail
           title="Active now"
           activities={active}
-          empty="Nothing active — that’s fine. Wishlist or Up next is waiting."
+          empty="Nothing marked active. Check Wishlist or Up next."
         />
         <ActivityRail title="Up next" activities={upNext} />
         <ActivityRail title="On hold" activities={onHold.slice(0, 4)} />

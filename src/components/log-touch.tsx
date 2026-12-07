@@ -36,7 +36,7 @@ export function LogTouchButton({ activity }: { activity: Activity }) {
             Quick log
           </DialogTitle>
           <DialogDescription>
-            Everything optional. Tap save whenever — no timer, no homework.
+            Fields are optional. Save when ready. No timer.
           </DialogDescription>
         </DialogHeader>
         <LogTouchForm activity={activity} onDone={() => setOpen(false)} />
