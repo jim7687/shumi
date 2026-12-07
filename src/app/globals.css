@@ -193,25 +193,28 @@
   height: 0;
 }
 
-/* Soft page wash — flat tint, not a decorative gradient collage. */
+/* Soft page wash — flat tint, not a decorative gradient collage.
+   Keep the status-bar / Dynamic Island band solid so iOS never blurs the wash. */
 .shumi-shell-bg {
   background:
     linear-gradient(
       180deg,
-      var(--shumi-wash) 0%,
-      transparent 38%
+      var(--background) 0,
+      var(--background) env(safe-area-inset-top, 0px),
+      var(--shumi-wash) env(safe-area-inset-top, 0px),
+      transparent calc(env(safe-area-inset-top, 0px) + 38%)
     ),
     var(--background);
 }
 
 /*
- * iOS 26+ colours the status / home-indicator bars from a fixed edge element
- * (>10px deep, spanning the viewport). Same approach as Kakitori.
+ * Kakitori-style edge strips: iOS 26+ samples a fixed edge element for bar colour.
+ * Top strip covers the full safe-area so a translucent status bar only blurs solid page colour.
  */
 .edge-tint {
   display: none;
   position: fixed;
-  z-index: 5;
+  z-index: 40;
   right: 0;
   left: 0;
   background-color: var(--background);
@@ -224,7 +227,7 @@
 
 .edge-tint-top {
   top: 0;
-  height: 12px;
+  height: max(12px, env(safe-area-inset-top, 0px));
 }
 
 .edge-tint-bottom {
