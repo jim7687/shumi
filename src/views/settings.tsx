@@ -4,11 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { Monitor, Moon, RotateCcw, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CheckUpdateButton } from "@/components/update-banner";
-import { InstallSettings } from "@/components/install-prompt";
+import {
+  InstallSettings,
+  useInstallPanelMeta,
+} from "@/components/install-prompt";
 import {
   ACCENT_PRESETS,
   DEFAULT_ACCENT,
@@ -35,6 +44,7 @@ export function SettingsView() {
   const importData = useShumiStore((s) => s.importData);
   const clearLibrary = useShumiStore((s) => s.clearLibrary);
   const fileRef = useRef<HTMLInputElement>(null);
+  const installMeta = useInstallPanelMeta();
   const theme = settings.theme ?? "auto";
   const accent = normalizeAccent(settings.accentColor);
   const [hexDraft, setHexDraft] = useState(accent);
@@ -86,241 +96,275 @@ export function SettingsView() {
         </p>
       </header>
 
-      <SettingsBlock
-        title="Appearance"
-        description="Auto follows your system setting. Light and Dark lock the look."
+      <Accordion
+        type="multiple"
+        defaultValue={["appearance"]}
+        className="gap-3"
       >
-        <div
-          role="radiogroup"
-          aria-label="Theme"
-          className="grid grid-cols-3 gap-2"
+        <SettingsPanel
+          value="appearance"
+          title="Appearance"
+          description="Theme and accent color."
         >
-          {THEME_OPTIONS.map(({ id, label, icon: Icon }) => {
-            const selected = theme === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => updateSettings({ theme: id })}
-                className={cn(
-                  "shumi-chip flex flex-col items-center gap-1.5 border px-3 py-3 text-sm",
-                  selected
-                    ? "border-primary/35 bg-primary/10 text-foreground"
-                    : "border-border/80 bg-background/50 text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Icon className="size-4" strokeWidth={selected ? 2.25 : 1.75} />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="space-y-3 border-t border-border/70 pt-4">
-          <div>
-            <h3 className="text-sm font-medium">Accent color</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Used for buttons, highlights, and brand accents. Default is{" "}
-              {DEFAULT_ACCENT}.
-            </p>
-          </div>
-
           <div
             role="radiogroup"
-            aria-label="Accent presets"
-            className="flex flex-wrap gap-2"
+            aria-label="Theme"
+            className="grid grid-cols-3 gap-2"
           >
-            {ACCENT_PRESETS.map(({ hex, label }) => {
-              const selected = accent.toUpperCase() === hex.toUpperCase();
+            {THEME_OPTIONS.map(({ id, label, icon: Icon }) => {
+              const selected = theme === id;
               return (
                 <button
-                  key={hex}
+                  key={id}
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  title={label}
-                  onClick={() => setAccent(hex)}
+                  onClick={() => updateSettings({ theme: id })}
                   className={cn(
-                    "size-8 rounded-full border-2 transition",
+                    "shumi-chip flex flex-col items-center gap-1.5 border px-3 py-3 text-sm",
                     selected
-                      ? "border-foreground scale-105"
-                      : "border-transparent ring-1 ring-border hover:scale-105",
+                      ? "border-primary/35 bg-primary/10 text-foreground"
+                      : "border-border/80 bg-background/50 text-muted-foreground hover:text-foreground",
                   )}
-                  style={{ backgroundColor: hex }}
                 >
-                  <span className="sr-only">{label}</span>
+                  <Icon
+                    className="size-4"
+                    strokeWidth={selected ? 2.25 : 1.75}
+                  />
+                  <span>{label}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border">
-              <span className="sr-only">Pick accent color</span>
-              <input
-                type="color"
-                value={accent}
-                onChange={(e) => setAccent(e.target.value)}
-                className="absolute inset-0 size-[150%] -translate-x-1/4 -translate-y-1/4 cursor-pointer border-0 bg-transparent p-0"
+          <div className="space-y-3 border-t border-border/70 pt-4">
+            <div>
+              <h3 className="text-sm font-medium">Accent color</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Used for buttons, highlights, and brand accents. Default is{" "}
+                {DEFAULT_ACCENT}.
+              </p>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Accent presets"
+              className="flex flex-wrap gap-2"
+            >
+              {ACCENT_PRESETS.map(({ hex, label }) => {
+                const selected = accent.toUpperCase() === hex.toUpperCase();
+                return (
+                  <button
+                    key={hex}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    title={label}
+                    onClick={() => setAccent(hex)}
+                    className={cn(
+                      "size-8 rounded-full border-2 transition",
+                      selected
+                        ? "border-foreground scale-105"
+                        : "border-transparent ring-1 ring-border hover:scale-105",
+                    )}
+                    style={{ backgroundColor: hex }}
+                  >
+                    <span className="sr-only">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border">
+                <span className="sr-only">Pick accent color</span>
+                <input
+                  type="color"
+                  value={accent}
+                  onChange={(e) => setAccent(e.target.value)}
+                  className="absolute inset-0 size-[150%] -translate-x-1/4 -translate-y-1/4 cursor-pointer border-0 bg-transparent p-0"
+                />
+              </label>
+              <Input
+                value={hexDraft}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setHexDraft(next);
+                  if (isValidAccent(next)) setAccent(next);
+                }}
+                onBlur={() => {
+                  if (!isValidAccent(hexDraft)) setHexDraft(accent);
+                }}
+                spellCheck={false}
+                className="max-w-[9.5rem] font-mono text-sm uppercase"
+                aria-label="Accent hex color"
               />
+              {accent.toUpperCase() !== DEFAULT_ACCENT && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5 text-muted-foreground"
+                  onClick={() => setAccent(DEFAULT_ACCENT)}
+                >
+                  <RotateCcw className="size-3.5" />
+                  Reset
+                </Button>
+              )}
+            </div>
+          </div>
+        </SettingsPanel>
+
+        <SettingsPanel
+          value="limits"
+          title="Active limit"
+          description="Soft cap before shumi asks what to put on hold."
+        >
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="cap">Max active items</Label>
+              <Input
+                id="cap"
+                inputMode="numeric"
+                className="max-w-[8rem] bg-background"
+                value={settings.softLimits.softActiveCap}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (!Number.isFinite(n) || n < 1) return;
+                  updateSettings({
+                    softLimits: {
+                      ...settings.softLimits,
+                      softActiveCap: Math.min(20, Math.round(n)),
+                    },
+                  });
+                }}
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={settings.softLimits.warnOnNewWhileActive}
+                onChange={(e) =>
+                  updateSettings({
+                    softLimits: {
+                      ...settings.softLimits,
+                      warnOnNewWhileActive: e.target.checked,
+                    },
+                  })
+                }
+                className="size-4 rounded border-border"
+              />
+              Confirm when activating past the limit
             </label>
-            <Input
-              value={hexDraft}
-              onChange={(e) => {
-                const next = e.target.value;
-                setHexDraft(next);
-                if (isValidAccent(next)) setAccent(next);
-              }}
-              onBlur={() => {
-                if (!isValidAccent(hexDraft)) setHexDraft(accent);
-              }}
-              spellCheck={false}
-              className="max-w-[9.5rem] font-mono text-sm uppercase"
-              aria-label="Accent hex color"
-            />
-            {accent.toUpperCase() !== DEFAULT_ACCENT && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-muted-foreground"
-                onClick={() => setAccent(DEFAULT_ACCENT)}
-              >
-                <RotateCcw className="size-3.5" />
-                Reset
-              </Button>
-            )}
           </div>
-        </div>
-      </SettingsBlock>
+        </SettingsPanel>
 
-      <SettingsBlock
-        title="Active limit"
-        description="When activating past this count, shumi asks whether to put another item on hold or proceed."
-      >
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="cap">Max active items</Label>
-            <Input
-              id="cap"
-              inputMode="numeric"
-              className="max-w-[8rem] bg-background"
-              value={settings.softLimits.softActiveCap}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (!Number.isFinite(n) || n < 1) return;
-                updateSettings({
-                  softLimits: {
-                    ...settings.softLimits,
-                    softActiveCap: Math.min(20, Math.round(n)),
-                  },
-                });
-              }}
-            />
-          </div>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <SettingsPanel
+          value="backup"
+          title="Backup"
+          description="Export or restore this browser’s library."
+        >
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={downloadBackup}>Export JSON</Button>
+            <Button variant="outline" onClick={() => fileRef.current?.click()}>
+              Import JSON
+            </Button>
             <input
-              type="checkbox"
-              checked={settings.softLimits.warnOnNewWhileActive}
-              onChange={(e) =>
-                updateSettings({
-                  softLimits: {
-                    ...settings.softLimits,
-                    warnOnNewWhileActive: e.target.checked,
-                  },
-                })
-              }
-              className="size-4 rounded border-border"
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => onImport(e.target.files?.[0])}
             />
-            Confirm when activating past the limit
-          </label>
-        </div>
-      </SettingsBlock>
+          </div>
+        </SettingsPanel>
 
-      <SettingsBlock
-        title="Backup"
-        description="Data lives in this browser (local-first). Export regularly if you switch devices."
-      >
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={downloadBackup}>Export JSON</Button>
-          <Button variant="outline" onClick={() => fileRef.current?.click()}>
-            Import JSON
+        <SettingsPanel
+          value="install"
+          title={installMeta.title}
+          description={installMeta.description}
+        >
+          <InstallSettings />
+        </SettingsPanel>
+
+        <SettingsPanel
+          value="updates"
+          title="Updates"
+          description="Check for a newer build when installed from production."
+        >
+          <CheckUpdateButton />
+        </SettingsPanel>
+
+        <SettingsPanel
+          value="intro"
+          title="Intro"
+          description="Replay the short first-run walkthrough."
+        >
+          <Button
+            variant="outline"
+            onClick={() => {
+              updateSettings({ onboardingCompleted: false });
+            }}
+          >
+            Replay intro
           </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(e) => onImport(e.target.files?.[0])}
-          />
-        </div>
-      </SettingsBlock>
+        </SettingsPanel>
 
-      <InstallSettings />
-
-      <SettingsBlock
-        title="Updates"
-        description="Production builds can download updates in the background. A banner appears when a restart is ready."
-      >
-        <CheckUpdateButton />
-      </SettingsBlock>
-
-      <SettingsBlock
-        title="Intro"
-        description="Replay the short first-run walkthrough anytime."
-      >
-        <Button
-          variant="outline"
-          onClick={() => {
-            updateSettings({ onboardingCompleted: false });
-          }}
+        <SettingsPanel
+          value="clear"
+          title="Clear library"
+          description="Deletes every activity and session on this device."
         >
-          Replay intro
-        </Button>
-      </SettingsBlock>
-
-      <SettingsBlock
-        title="Clear library"
-        description="Removes every activity and session from this browser. Export a backup first if you might want it back."
-      >
-        <Button
-          variant="outline"
-          onClick={() => {
-            if (
-              confirm(
-                "Delete your whole library and session history on this device?",
-              )
-            ) {
-              clearLibrary();
-              toast.message("Library cleared");
-            }
-          }}
-        >
-          Clear everything
-        </Button>
-      </SettingsBlock>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (
+                confirm(
+                  "Delete your whole library and session history on this device?",
+                )
+              ) {
+                clearLibrary();
+                toast.message("Library cleared");
+              }
+            }}
+          >
+            Clear everything
+          </Button>
+        </SettingsPanel>
+      </Accordion>
     </div>
   );
 }
 
-function SettingsBlock({
+function SettingsPanel({
+  value,
   title,
   description,
   children,
 }: {
+  value: string;
   title: string;
   description: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="shumi-panel space-y-3 p-4">
-      <div>
-        <h2 className="font-medium">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      </div>
-      {children}
-    </section>
+    <AccordionItem
+      value={value}
+      className="shumi-panel overflow-hidden border-0 px-4"
+    >
+      <AccordionTrigger className="items-center gap-3 py-4 hover:no-underline">
+        <span className="min-w-0 flex-1 space-y-0.5">
+          <span className="block font-medium text-foreground">{title}</span>
+          <span className="block text-sm font-normal text-muted-foreground">
+            {description}
+          </span>
+        </span>
+      </AccordionTrigger>
+      <AccordionContent className="pb-4 pt-0">
+        <div className="space-y-3 border-t border-border/70 pt-3">
+          {children}
+        </div>
+      </AccordionContent>
+    </AccordionItem>
   );
 }

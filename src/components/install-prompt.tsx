@@ -229,42 +229,49 @@ export function InstallCard() {
   );
 }
 
-/** Settings row / section for install + update check. */
+/** Install action for Settings (accordion header carries the copy). */
 export function InstallSettings() {
   const state = useInstallState();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   if (state === "installed") {
     return (
-      <section className="shumi-panel space-y-2 p-4">
-        <h2 className="font-medium">Installed</h2>
-        <p className="text-sm text-muted-foreground">
-          shumi is running as an installed app on this device.
-        </p>
-      </section>
+      <p className="text-sm text-muted-foreground">
+        You’re set — open it from the home screen anytime.
+      </p>
     );
   }
 
   return (
-    <section className="shumi-panel space-y-3 p-4">
-      <h2 className="font-medium">Install shumi</h2>
-      <p className="text-sm text-muted-foreground">
-        Add it to your home screen for full-screen use
-        {state === "ios" ? " and more reliable local storage on iPhone." : "."}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          className="gap-1.5"
-          onClick={() => {
-            clearInstallSnooze();
-            void runInstall(() => setSheetOpen(true));
-          }}
-        >
-          <Download className="size-4" />
-          Install
-        </Button>
-      </div>
+    <>
+      <Button
+        className="gap-1.5"
+        onClick={() => {
+          clearInstallSnooze();
+          void runInstall(() => setSheetOpen(true));
+        }}
+      >
+        <Download className="size-4" />
+        Install
+      </Button>
       <InstallSheet open={sheetOpen} onOpenChange={setSheetOpen} />
-    </section>
+    </>
   );
+}
+
+export function useInstallPanelMeta(): { title: string; description: string } {
+  const state = useInstallState();
+  if (state === "installed") {
+    return {
+      title: "Installed",
+      description: "Running as an installed app on this device.",
+    };
+  }
+  return {
+    title: "Install",
+    description:
+      state === "ios"
+        ? "Home Screen install for full-screen use and steadier local storage."
+        : "Add shumi to your home screen for full-screen use.",
+  };
 }
