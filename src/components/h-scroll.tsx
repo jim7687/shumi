@@ -14,8 +14,8 @@ type Edge = { left: boolean; right: boolean };
 
 /**
  * Horizontal chip/rail scroller. When content overflows, fades the edges
- * into the secondary surface and shows arrow buttons so mouse users can
- * reach clipped items without dragging.
+ * into the panel surface (--card) and shows arrow buttons so mouse users
+ * can reach clipped items without dragging.
  */
 export function HScroll({
   children,
