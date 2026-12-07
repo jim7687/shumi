@@ -1,20 +1,19 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { cn } from "cn";
 import { Compass, Home, Library, ListTodo, Settings } from "lucide-react";
+import { TAB_ITEMS, useTabs, type TabId } from "./tabs";
 
-const items = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/library", label: "Library", icon: Library },
-  { href: "/next", label: "Pick", icon: Compass },
-  { href: "/backlog", label: "Hold", icon: ListTodo },
-  { href: "/settings", label: "More", icon: Settings },
-];
+const ICONS = {
+  home: Home,
+  library: Library,
+  next: Compass,
+  backlog: ListTodo,
+  settings: Settings,
+} as const;
 
 export function BottomNav() {
-  const pathname = usePathname();
+  const { tab, go } = useTabs();
 
   return (
     <nav
@@ -28,15 +27,14 @@ export function BottomNav() {
           </p>
           <p className="text-xs text-white/45">hobby manager</p>
         </div>
-        {items.map(({ href, label, icon: Icon }) => {
-          const active =
-            href === "/"
-              ? pathname === "/"
-              : pathname === href || pathname.startsWith(`${href}/`);
+        {TAB_ITEMS.map(({ id, label }) => {
+          const Icon = ICONS[id as TabId];
+          const active = tab === id;
           return (
-            <Link
-              key={href}
-              href={href}
+            <button
+              key={id}
+              type="button"
+              onClick={() => go(id)}
               className={cn(
                 "flex flex-1 flex-col items-center gap-0.5 rounded-xl px-2 py-2 text-[11px] transition md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-sm",
                 active
@@ -45,11 +43,14 @@ export function BottomNav() {
               )}
             >
               <Icon
-                className={cn("size-5", active && "drop-shadow-[0_0_8px_oklch(0.7_0.1_185/0.5)]")}
+                className={cn(
+                  "size-5",
+                  active && "drop-shadow-[0_0_8px_oklch(0.7_0.1_185/0.5)]",
+                )}
                 strokeWidth={active ? 2.25 : 1.75}
               />
               <span>{label}</span>
-            </Link>
+            </button>
           );
         })}
       </div>

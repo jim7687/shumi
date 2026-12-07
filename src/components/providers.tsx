@@ -8,13 +8,10 @@ import { useShumiStore } from "@/lib/store";
 import { startPwa } from "@/lib/pwa";
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const setHydrated = useShumiStore((s) => s.setHydrated);
-
   useEffect(() => {
-    // zustand persist may already be done; ensure UI unlocks
-    setHydrated(true);
+    void useShumiStore.persist.rehydrate();
     startPwa();
-  }, [setHydrated]);
+  }, []);
 
   return (
     <>

@@ -2,8 +2,11 @@
 
 import { Suspense } from "react";
 import { BottomNav } from "./bottom-nav";
+import { PersistentTabs, TabsProvider, useTabs } from "./tabs";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function ShellBody({ children }: { children: React.ReactNode }) {
+  const { isTabRoute } = useTabs();
+
   return (
     <div className="relative min-h-dvh">
       <div
@@ -12,12 +15,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
       <div className="md:pl-56">
         <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-5xl md:px-8 md:pb-10 md:pt-8">
-          {children}
+          <PersistentTabs />
+          {!isTabRoute && children}
         </main>
       </div>
       <Suspense fallback={null}>
         <BottomNav />
       </Suspense>
     </div>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <TabsProvider>
+      <ShellBody>{children}</ShellBody>
+    </TabsProvider>
   );
 }

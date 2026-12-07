@@ -10,8 +10,15 @@ const nextConfig: NextConfig = {
   },
   // Hide the floating Next.js / Turbopack "N" badge in dev.
   devIndicators: false,
+  // Local-first: main tabs stay mounted client-side; warm deep-link RSC payloads.
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    staleTimes: {
+      dynamic: 60,
+      static: 300,
+    },
+  },
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   turbopack: {
     rules: {

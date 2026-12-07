@@ -52,16 +52,19 @@ export function ActivityDetail({
   const soft = useSoftActivate();
   const [editing, setEditing] = useState(false);
 
-  if (!hydrated) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-white/5" />;
-  }
-
   if (!activity) {
+    if (!hydrated) {
+      return <div className="h-64 animate-pulse rounded-2xl bg-white/5" />;
+    }
     return (
       <div className="space-y-4 py-12 text-center">
         <p className="text-white/50">This activity isn’t in your library.</p>
-        <Button asChild variant="outline" className="border-white/15">
-          <Link href="/library">Back to library</Link>
+        <Button
+          variant="outline"
+          className="border-white/15"
+          onClick={() => router.replace("/library")}
+        >
+          Back to library
         </Button>
       </div>
     );

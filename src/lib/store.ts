@@ -258,6 +258,7 @@ export const useShumiStore = create<ShumiStore>()(
     {
       // v2: empty default library (no personal demo seed)
       name: "shumi-hobby-data-v2",
+      skipHydration: true,
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);
       },
