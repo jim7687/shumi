@@ -22,14 +22,14 @@ const STEPS = [
   {
     id: "hold",
     icon: PauseCircle,
-    title: "Statuses that match reality",
-    body: "Use On hold when you pause something. Completing and letting go are both available. If you activate a lot at once, shumi can warn you without blocking.",
+    title: "Statuses",
+    body: "Use On hold for paused items. Completing and letting go are also available. More can set an active-item limit.",
   },
   {
     id: "pick",
     icon: Compass,
     title: "Pick and log",
-    body: "On Pick, choose how much time you have and get a few suggestions. When you finish a session, log it with “I spent time on this.” There is no timer.",
+    body: "On Pick, choose a time budget and get suggestions. Log a session with “I spent time on this.” There is no timer.",
   },
 ] as const;
 

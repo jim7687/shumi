@@ -95,7 +95,7 @@ export type SessionLog = {
 };
 
 export type SoftLimits = {
-  /** Gentle nudge when active count reaches this. Never blocks. */
+  /** Ask before activating when this many items are already active. */
   softActiveCap: number;
   warnOnNewWhileActive: boolean;
 };
@@ -131,11 +131,11 @@ export const CATEGORY_LABELS: Record<BuiltinCategory, string> = {
 };
 
 export const INTEREST_LABELS: Record<InterestLevel, string> = {
-  1: "Not feeling it",
-  2: "Slightly curious",
-  3: "Moderately into it",
-  4: "Really into it",
-  5: "Can't wait",
+  1: "Low",
+  2: "Mild",
+  3: "Medium",
+  4: "High",
+  5: "Top",
 };
 
 export type TimeBudget =

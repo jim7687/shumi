@@ -226,7 +226,7 @@ function LogTouchForm({
       )}
 
       <div className="space-y-1.5">
-        <Label>How was it? (optional)</Label>
+        <Label>Interest rating (optional)</Label>
         <div className="flex flex-wrap gap-1.5">
           {([1, 2, 3, 4, 5] as InterestLevel[]).map((n) => (
             <Button
@@ -249,7 +249,7 @@ function LogTouchForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label>Continue next time?</Label>
+        <Label>Keep going next session?</Label>
         <div className="flex gap-2">
           <Button
             type="button"

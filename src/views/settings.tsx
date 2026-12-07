@@ -51,18 +51,18 @@ export function SettingsView() {
           More
         </h1>
         <p className="mt-1 text-sm text-white/50">
-          Soft limits, backups, and install tips for your phone.
+          Limits, backups, and install options.
         </p>
       </header>
 
       <section className="space-y-4 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-        <h2 className="font-medium">Soft awareness</h2>
+        <h2 className="font-medium">Active limit</h2>
         <p className="text-sm text-white/50">
-          shumi never blocks you. When you activate past this comfort number, it
-          just asks if you want to pause something else.
+          When activating past this count, shumi asks whether to put another
+          item on hold or proceed.
         </p>
         <div className="space-y-1.5">
-          <Label htmlFor="cap">Comfortable active count</Label>
+          <Label htmlFor="cap">Max active items</Label>
           <Input
             id="cap"
             inputMode="numeric"
@@ -94,7 +94,7 @@ export function SettingsView() {
             }
             className="size-4 rounded border-white/20 bg-white/10"
           />
-          Gently warn when activating past the comfort count
+          Confirm when activating past the limit
         </label>
       </section>
 

@@ -69,7 +69,7 @@ export function LibraryView() {
             Library
           </h1>
           <p className="text-sm text-white/50">
-            Everything you care about, in one place.
+            Filter and sort every item in the library.
           </p>
         </div>
         <QuickAddButton />

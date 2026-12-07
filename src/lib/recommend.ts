@@ -19,10 +19,7 @@ function budgetRange(budget: TimeBudget) {
 }
 
 /**
- * Suggest 2–3 activities. Biases toward enjoyment and reconnection,
- * not "finish your backlog" guilt. Mixes neglected + high interest +
- * recently started so the same pick doesn't always win.
- */
+/** Rank activities by time fit, interest, priority, and idle time. */
 export function suggestWhatNext(
   activities: Activity[],
   budget: TimeBudget,
@@ -60,7 +57,7 @@ export function suggestWhatNext(
           ? 0.55
           : 0.4;
 
-    // Soft nudge for neglected, but cap so it never dominates
+    // Idle boost, capped so it does not dominate ranking
     const neglectBoost = Math.min(idle / 21, 1) * 1.4;
     const interestBoost = activity.interest * 1.35;
     const priorityBoost = activity.priority * 0.7;
@@ -84,7 +81,7 @@ export function suggestWhatNext(
     if (activity.interest >= 5) {
       reason = "High interest rating.";
     } else if (idle > 21 && activity.interest >= 3) {
-      reason = "Not touched recently, interest still solid.";
+      reason = "Idle for a while; interest still high.";
     } else if (recentlyStarted) {
       reason = "Started recently.";
     } else if (activity.status === "on-hold" && activity.interest >= 4) {

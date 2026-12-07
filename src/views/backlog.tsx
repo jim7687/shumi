@@ -62,8 +62,7 @@ export function BacklogView() {
           On the back burner
         </h1>
         <p className="mt-1 max-w-lg text-sm text-white/50">
-          Items you’ve started, paused, or lined up. Sort and review when you
-          want.
+          Active, on-hold, and up-next items. Sort and review status here.
         </p>
       </header>
 
@@ -129,9 +128,7 @@ export function BacklogView() {
                 </p>
               </div>
             </div>
-            <p className="mb-3 text-sm text-white/55">
-              What feels true right now?
-            </p>
+            <p className="mb-3 text-sm text-white/55">Set a new status:</p>
             <div className="grid grid-cols-2 gap-2">
               <Button
                 size="sm"

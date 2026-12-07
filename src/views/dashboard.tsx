@@ -74,8 +74,8 @@ export function DashboardView() {
             Your library is empty
           </p>
           <p className="mx-auto max-w-sm text-sm text-white/50">
-            Add the first hobby, show, game, or project you’re into. It lands on
-            the wishlist until you make it active.
+            Add the first item. New entries go to the wishlist until you set
+            them active.
           </p>
           <div className="flex justify-center pt-1">
             <QuickAddButton />

@@ -1,8 +1,8 @@
 # shumi
 
-A calm hobby manager — overview without guilt, streaks, or overdue nags.
+Hobby manager for tracking what’s active, on hold, up next, and on the wishlist. Pick something that fits the time you have, and log sessions without a timer.
 
-**shumi** (趣味) means hobby. Track what’s active, on hold, up next, and on the wishlist; pick something that fits the time you have; and log sessions without a timer.
+**shumi** (趣味) means hobby.
 
 ## Stack
 
@@ -35,9 +35,9 @@ Data stays in that browser profile. Use **More → Export JSON** before switchin
 - Dashboard overview + “what next” pick
 - Library with filters/sort
 - Activity detail (status, interest, progress, edit/delete)
-- Soft active-count awareness (warns, never blocks)
+- Configurable active-item limit with a confirm dialog
 - Quick add with web cover/details lookup + image upload
-- Touch logging (optional minutes / progress / enjoyment — no timer)
+- Session logging (optional minutes / progress / rating — no timer)
 - Back burner review (resume / hold / wishlist / let go)
 - Export / import backup
 
