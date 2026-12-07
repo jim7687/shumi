@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "cn";
+import { coverUrlCandidates } from "@/lib/lookup";
 import { Clapperboard, Film, Gamepad2, Package, Tv, Wrench } from "lucide-react";
 import type { CategoryId } from "@/lib/types";
 
@@ -23,18 +24,30 @@ function CategoryIcon({
 
 export function Cover({
   src,
+  fallbacks,
   title,
   category,
   className,
   size = "md",
 }: {
   src?: string;
+  fallbacks?: string[];
   title: string;
   category: CategoryId;
   className?: string;
   size?: "sm" | "md" | "lg" | "hero";
 }) {
-  const [failed, setFailed] = useState(false);
+  const candidates = useMemo(
+    () => coverUrlCandidates(src, fallbacks),
+    [src, fallbacks],
+  );
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    setIndex(0);
+  }, [src, fallbacks]);
+
+  const current = candidates[index];
   const sizes = {
     sm: "h-14 w-10",
     md: "h-24 w-[4.5rem]",
@@ -50,13 +63,13 @@ export function Cover({
         className,
       )}
     >
-      {src && !failed ? (
+      {current ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={src}
+          src={current}
           alt=""
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
-          onError={() => setFailed(true)}
+          onError={() => setIndex((i) => i + 1)}
           loading="lazy"
         />
       ) : (

@@ -13,7 +13,7 @@ Hosted on GitHub Pages: [https://jim7687.github.io/shumi/](https://jim7687.githu
 - Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
 - Local-first storage (Zustand + `localStorage`)
 - PWA install flow (home card, iOS howto sheet, update toast)
-- Cover lookup via AniList, Steam, and Wikipedia (client-side)
+- Cover lookup via AniList, Wikipedia/Wikidata, and Steam CDN art (client-side)
 - Appearance: Auto / Light / Dark (follows system by default)
 
 ## Run locally

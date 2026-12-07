@@ -71,6 +71,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
   const [category, setCategory] = useState<CategoryId>("other");
   const [customLabel, setCustomLabel] = useState("");
   const [coverUrl, setCoverUrl] = useState<string | undefined>();
+  const [coverFallbacks, setCoverFallbacks] = useState<string[] | undefined>();
   const [description, setDescription] = useState("");
   const [episodes, setEpisodes] = useState<number | undefined>();
   const [estMinutes, setEstMinutes] = useState<number | undefined>();
@@ -117,7 +118,15 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
 
   function applyResult(r: LookupResult) {
     setTitle(r.title);
-    setCoverUrl(r.coverUrl);
+    const all = [r.coverUrl, ...(r.coverFallbacks ?? [])].filter(
+      (u): u is string => Boolean(u),
+    );
+    const library = all.find((u) => /library_600x900/.test(u));
+    const wiki = all.find((u) => /wikimedia\.org|wikipedia/.test(u));
+    // Portrait Steam art when available; Wikipedia box art is the durable fallback.
+    const primary = library || wiki || r.coverUrl;
+    setCoverUrl(primary);
+    setCoverFallbacks(all.filter((u) => u !== primary));
     setDescription(r.description ?? "");
     setEpisodes(r.episodes);
     setEstMinutes(r.estimatedSessionMinutes);
@@ -143,7 +152,10 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => setCoverUrl(String(reader.result));
+    reader.onload = () => {
+      setCoverUrl(String(reader.result));
+      setCoverFallbacks(undefined);
+    };
     reader.readAsDataURL(file);
   }
 
@@ -179,7 +191,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
         category === "other" || !BUILTIN_CATEGORIES.includes(category as never)
           ? customLabel || undefined
           : undefined,
-      coverUrl,
+      coverUrl: pickStoredCover(coverUrl, coverFallbacks),
       description: description || undefined,
       status: status === "active" ? "wishlist" : status,
       progress,
@@ -236,6 +248,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
                 >
                   <Cover
                     src={r.coverUrl}
+                    fallbacks={r.coverFallbacks}
                     title={r.title}
                     category={category}
                     size="sm"
@@ -257,6 +270,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
         <div className="space-y-2">
           <Cover
             src={coverUrl}
+            fallbacks={coverFallbacks}
             title={title || "New"}
             category={category}
             size="lg"
@@ -359,4 +373,19 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
       />
     </div>
   );
+}
+
+/** Persist a URL Cover can recover from after reload (Steam CDN or Wikimedia). */
+function pickStoredCover(
+  primary?: string,
+  fallbacks?: string[],
+): string | undefined {
+  const all = [primary, ...(fallbacks ?? [])].filter(
+    (u): u is string => Boolean(u),
+  );
+  if (all.length === 0) return undefined;
+  const library = all.find((u) => /library_600x900/.test(u));
+  if (library) return library;
+  const wiki = all.find((u) => /wikimedia\.org|wikipedia/.test(u));
+  return wiki || primary || all[0];
 }

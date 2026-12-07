@@ -26,6 +26,7 @@ import {
 } from "@/lib/accent";
 import { useShumiStore } from "@/lib/store";
 import type { ShumiData, ThemePreference } from "@/lib/types";
+import { APP_NAME, APP_VERSION } from "@/lib/version";
 
 const THEME_OPTIONS: {
   id: ThemePreference;
@@ -334,6 +335,10 @@ export function SettingsView() {
           </Button>
         </SettingsPanel>
       </Accordion>
+
+      <p className="pb-2 text-center text-xs text-muted-foreground/80">
+        {APP_NAME} {APP_VERSION}
+      </p>
     </div>
   );
 }
