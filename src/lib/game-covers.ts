@@ -235,7 +235,10 @@ export function isJunkGameResult(item: LookupResult, query = ""): boolean {
     return true;
   }
   if (/\(born\b/.test(sub)) return true;
-  if (/\b(character|album|film|award|community)\b/.test(sub)) {
+  if (/\bfictional character\b|\bcharacter in\b|\bcharacters of\b/.test(sub)) {
+    return true;
+  }
+  if (/\b(album|film|award|community)\b/.test(sub)) {
     // Keep if it's clearly a specific game title page.
     if (!/\b\d{4} video game\b/.test(sub) && !/\(video game\)/.test(title)) {
       return true;

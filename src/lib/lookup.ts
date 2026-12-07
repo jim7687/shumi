@@ -1,4 +1,5 @@
 import {
+  isJunkGameResult,
   mergeGameLookups,
   searchSteamCatalog,
   searchSteamGridDb,
@@ -577,14 +578,16 @@ export async function lookupMedia(
       const more = await searchWikipedia(`${q} television`);
       results = dedupeByTitle([...results, ...more]);
     }
-    return results.slice(0, 10).map((r) => {
-      const session = estimateTvSession({ description: r.description });
-      return {
-        ...r,
-        estimatedSessionMinutes: r.estimatedSessionMinutes ?? session.minutes,
-        sessionHint: r.sessionHint ?? session.label,
-      };
-    });
+    return dropPersonResults(results)
+      .slice(0, 10)
+      .map((r) => {
+        const session = estimateTvSession({ description: r.description });
+        return {
+          ...r,
+          estimatedSessionMinutes: r.estimatedSessionMinutes ?? session.minutes,
+          sessionHint: r.sessionHint ?? session.label,
+        };
+      });
   }
   if (category === "movies") {
     let results = await searchWikipedia(`${q} film`);
@@ -592,14 +595,16 @@ export async function lookupMedia(
       const more = await searchWikipedia(`${q} movie`);
       results = dedupeByTitle([...results, ...more]);
     }
-    return results.slice(0, 10).map((r) => {
-      const session = estimateMovieSession(r.estimatedSessionMinutes);
-      return {
-        ...r,
-        estimatedSessionMinutes: r.estimatedSessionMinutes ?? session.minutes,
-        sessionHint: r.sessionHint ?? session.label,
-      };
-    });
+    return dropPersonResults(results)
+      .slice(0, 10)
+      .map((r) => {
+        const session = estimateMovieSession(r.estimatedSessionMinutes);
+        return {
+          ...r,
+          estimatedSessionMinutes: r.estimatedSessionMinutes ?? session.minutes,
+          sessionHint: r.sessionHint ?? session.label,
+        };
+      });
   }
   if (category === "video-games") {
     return searchVideoGames(q);
@@ -611,21 +616,42 @@ export async function lookupMedia(
       results = dedupeByTitle([...results, ...more]).slice(0, 10);
     }
     const session = estimateGunplaSession();
-    return results.map((r) => ({
+    return dropPersonResults(results).map((r) => ({
       ...r,
       estimatedSessionMinutes: r.estimatedSessionMinutes ?? session.minutes,
       sessionHint: r.sessionHint ?? session.label,
     }));
   }
 
-  const [wiki, anime] = await Promise.allSettled([
+  // "Other" / custom: pull games + anime + wiki, but never lead with actors.
+  const [wiki, anime, games] = await Promise.allSettled([
     searchWikipedia(q),
     searchAniList(q, "ANIME"),
+    searchVideoGames(q),
   ]);
-  return [
-    ...(wiki.status === "fulfilled" ? wiki.value : []),
-    ...(anime.status === "fulfilled" ? anime.value : []),
-  ].slice(0, 10);
+  const wikiHits = dropPersonResults(
+    wiki.status === "fulfilled" ? wiki.value : [],
+  ).filter((r) => !isJunkGameResult(r, q));
+  return mergeGameLookups(q, [
+    games.status === "fulfilled" ? games.value : [],
+    anime.status === "fulfilled" ? anime.value : [],
+    wikiHits,
+  ]);
+}
+
+function dropPersonResults(results: LookupResult[]): LookupResult[] {
+  return results.filter((r) => {
+    const sub = `${r.subtitle || ""} ${r.description || ""}`.toLowerCase();
+    if (/\(born\b/.test(sub)) return false;
+    if (
+      /\b(actor|actress|singer|radio personality|voice actor|musician|politician)\b/.test(
+        sub,
+      )
+    ) {
+      return false;
+    }
+    return true;
+  });
 }
 
 function dedupeByTitle(results: LookupResult[]): LookupResult[] {

@@ -99,7 +99,7 @@ function QuickAddForm({
   const addCustomCategory = useShumiStore((s) => s.addCustomCategory);
 
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<CategoryId>("other");
+  const [category, setCategory] = useState<CategoryId>(readLastCategory);
   const [customLabel, setCustomLabel] = useState("");
   const [coverUrl, setCoverUrl] = useState<string | undefined>();
   const [coverFallbacks, setCoverFallbacks] = useState<string[] | undefined>();
@@ -269,48 +269,82 @@ function QuickAddForm({
     onDone();
   }
 
+  function setCategoryAndRemember(next: CategoryId) {
+    setCategory(next);
+    writeLastCategory(next);
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-2 border-b border-border/50 px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="shumi-lookup">Find cover & details</Label>
-          {compactSearch && (
-            <button
-              type="button"
-              className="text-xs text-primary"
-              onClick={() => {
-                setLookupFocused(false);
-                setLookupQ("");
-                setResults([]);
-                searchRef.current?.blur();
-              }}
-            >
-              Done
-            </button>
-          )}
+      <div className="shrink-0 space-y-3 border-b border-border/50 px-4 py-3">
+        <div className="space-y-1.5">
+          <Label>Category</Label>
+          <Select
+            value={category}
+            onValueChange={(v) => setCategoryAndRemember(v as CategoryId)}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-[11px] text-muted-foreground">
+            Pick the type first so search looks in the right place.
+          </p>
         </div>
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-foreground/35" />
-          <Input
-            ref={searchRef}
-            id="shumi-lookup"
-            value={lookupQ}
-            onChange={(e) => setLookupQ(e.target.value)}
-            onFocus={() => setLookupFocused(true)}
-            onBlur={() => {
-              // Delay so result taps register before we collapse.
-              window.setTimeout(() => setLookupFocused(false), 180);
-            }}
-            placeholder="Search the web…"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            className="pl-9"
-          />
-          {looking && (
-            <Loader2 className="absolute top-2.5 right-3 size-4 animate-spin text-foreground/50" />
-          )}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="shumi-lookup">Find cover & details</Label>
+            {compactSearch && (
+              <button
+                type="button"
+                className="text-xs text-primary"
+                onClick={() => {
+                  setLookupFocused(false);
+                  setLookupQ("");
+                  setResults([]);
+                  searchRef.current?.blur();
+                }}
+              >
+                Done
+              </button>
+            )}
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-foreground/35" />
+            <Input
+              ref={searchRef}
+              id="shumi-lookup"
+              value={lookupQ}
+              onChange={(e) => setLookupQ(e.target.value)}
+              onFocus={() => setLookupFocused(true)}
+              onBlur={() => {
+                // Delay so result taps register before we collapse.
+                window.setTimeout(() => setLookupFocused(false), 180);
+              }}
+              placeholder={
+                category === "video-games"
+                  ? "Search games…"
+                  : category === "anime"
+                    ? "Search anime…"
+                    : "Search the web…"
+              }
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              className="pl-9"
+            />
+            {looking && (
+              <Loader2 className="absolute top-2.5 right-3 size-4 animate-spin text-foreground/50" />
+            )}
+          </div>
         </div>
       </div>
 
@@ -391,24 +425,6 @@ function QuickAddForm({
                 placeholder="What did you find?"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label>Category</Label>
-              <Select
-                value={category}
-                onValueChange={(v) => setCategory(v as CategoryId)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
             {estMinutes != null && (
               <p className="text-xs text-muted-foreground">
                 Typical session ~{estMinutes}m
@@ -431,7 +447,7 @@ function QuickAddForm({
             onClick={() => {
               if (!newCat.trim()) return;
               const id = addCustomCategory(newCat.trim());
-              setCategory(id);
+              setCategoryAndRemember(id);
               setCustomLabel(newCat.trim());
               setNewCat("");
               toast.success("Category added");
@@ -472,6 +488,28 @@ function QuickAddForm({
       />
     </div>
   );
+}
+
+const LAST_CATEGORY_KEY = "shumi-last-add-category";
+
+function readLastCategory(): CategoryId {
+  if (typeof window === "undefined") return "video-games";
+  try {
+    const stored = window.localStorage.getItem(LAST_CATEGORY_KEY);
+    if (stored) return stored as CategoryId;
+  } catch {
+    // ignore
+  }
+  // Default away from "Other" — raw Wikipedia ranks actors over titles.
+  return "video-games";
+}
+
+function writeLastCategory(category: CategoryId) {
+  try {
+    window.localStorage.setItem(LAST_CATEGORY_KEY, category);
+  } catch {
+    // ignore
+  }
 }
 
 /** Persist a URL Cover can recover from after reload (Steam CDN or Wikimedia). */
