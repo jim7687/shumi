@@ -28,10 +28,10 @@ Open [http://localhost:3847](http://localhost:3847).
 Static export (same as Pages):
 
 ```bash
-GITHUB_PAGES=true npm run build
+GITHUB_PAGES=true npm run build:pages
 ```
 
-Output lands in `out/` with base path `/shumi`.
+Output lands in `out/` with base path `/shumi`. CI uses the Kakitori-style **Test and publish** workflow (`.github/workflows/site.yml`): PRs run `check` + build; pushes to `main` publish to GitHub Pages.
 
 ## Install (PWA)
 

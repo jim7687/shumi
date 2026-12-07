@@ -93,10 +93,14 @@ export function TabsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     consumeSpaRedirect();
-    syncFromLocation();
+    // Defer so the first paint matches SSR (home), then sync from the URL.
+    const id = window.setTimeout(() => syncFromLocation(), 0);
     const onPop = () => syncFromLocation();
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener("popstate", onPop);
+    };
   }, [syncFromLocation]);
 
   const go = useCallback((next: TabId) => {

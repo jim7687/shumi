@@ -94,16 +94,16 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
     ];
   }, [settings.customCategories]);
 
+  const lookupReady = lookupQ.trim().length >= 2;
+
   useEffect(() => {
-    if (lookupQ.trim().length < 2) {
-      setResults([]);
-      return;
-    }
+    if (!lookupReady) return;
+    const q = lookupQ.trim();
     const t = setTimeout(async () => {
       setLooking(true);
       try {
-        const results = await lookupMedia(lookupQ, category);
-        setResults(results);
+        const next = await lookupMedia(q, category);
+        setResults(next);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Lookup failed");
       } finally {
@@ -111,7 +111,9 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
       }
     }, 450);
     return () => clearTimeout(t);
-  }, [lookupQ, category]);
+  }, [lookupQ, category, lookupReady]);
+
+  const shownResults = lookupReady ? results : [];
 
   function applyResult(r: LookupResult) {
     setTitle(r.title);
@@ -217,9 +219,9 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
             <Loader2 className="absolute top-2.5 right-3 size-4 animate-spin text-foreground/50" />
           )}
         </div>
-        {results.length > 0 && (
+        {shownResults.length > 0 && (
           <ul className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-foreground/10 bg-background/20 p-1">
-            {results.map((r) => (
+            {shownResults.map((r) => (
               <li key={`${r.provider}-${r.id}`}>
                 <button
                   type="button"

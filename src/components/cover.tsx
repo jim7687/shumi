@@ -5,12 +5,19 @@ import { cn } from "cn";
 import { Clapperboard, Gamepad2, Package, Wrench } from "lucide-react";
 import type { CategoryId } from "@/lib/types";
 
-const iconFor = (category: CategoryId) => {
-  if (category === "anime") return Clapperboard;
-  if (category === "video-games") return Gamepad2;
-  if (category === "gunpla") return Wrench;
-  return Package;
-};
+function CategoryIcon({
+  category,
+  className,
+}: {
+  category: CategoryId;
+  className?: string;
+}) {
+  const props = { className, strokeWidth: 1.5 as const };
+  if (category === "anime") return <Clapperboard {...props} />;
+  if (category === "video-games") return <Gamepad2 {...props} />;
+  if (category === "gunpla") return <Wrench {...props} />;
+  return <Package {...props} />;
+}
 
 export function Cover({
   src,
@@ -26,7 +33,6 @@ export function Cover({
   size?: "sm" | "md" | "lg" | "hero";
 }) {
   const [failed, setFailed] = useState(false);
-  const Icon = iconFor(category);
   const sizes = {
     sm: "h-14 w-10",
     md: "h-24 w-[4.5rem]",
@@ -53,7 +59,7 @@ export function Cover({
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-1.5 text-center">
-          <Icon className="size-4 text-primary/70" strokeWidth={1.5} />
+          <CategoryIcon category={category} className="size-4 text-primary/70" />
           <span className="line-clamp-3 text-[10px] leading-tight text-muted-foreground">
             {title}
           </span>

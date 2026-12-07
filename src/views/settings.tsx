@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Monitor, Moon, RotateCcw, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
@@ -47,15 +47,12 @@ export function SettingsView() {
   const installMeta = useInstallPanelMeta();
   const theme = settings.theme ?? "auto";
   const accent = normalizeAccent(settings.accentColor);
-  const [hexDraft, setHexDraft] = useState(accent);
-
-  useEffect(() => {
-    setHexDraft(accent);
-  }, [accent]);
+  const [hexDraft, setHexDraft] = useState<string | null>(null);
+  const hexValue = hexDraft ?? accent;
 
   function setAccent(next: string) {
     const normalized = normalizeAccent(next);
-    setHexDraft(normalized);
+    setHexDraft(null);
     updateSettings({ accentColor: normalized });
   }
 
@@ -186,14 +183,19 @@ export function SettingsView() {
                 />
               </label>
               <Input
-                value={hexDraft}
+                value={hexValue}
                 onChange={(e) => {
                   const next = e.target.value;
                   setHexDraft(next);
-                  if (isValidAccent(next)) setAccent(next);
+                  if (isValidAccent(next)) {
+                    updateSettings({ accentColor: normalizeAccent(next) });
+                    setHexDraft(null);
+                  }
                 }}
                 onBlur={() => {
-                  if (!isValidAccent(hexDraft)) setHexDraft(accent);
+                  if (hexDraft !== null && !isValidAccent(hexDraft)) {
+                    setHexDraft(null);
+                  }
                 }}
                 spellCheck={false}
                 className="max-w-[9.5rem] font-mono text-sm uppercase"
