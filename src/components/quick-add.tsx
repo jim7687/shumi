@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -15,9 +14,9 @@ import {
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,8 +37,11 @@ import {
   type Status,
 } from "@/lib/types";
 import { lookupMedia, type LookupResult } from "@/lib/lookup";
+import { useIsDesktop } from "@/lib/use-media-query";
 import { useVisualViewportLayout } from "@/lib/use-visual-viewport";
 import { cn } from "cn";
+
+type Panel = "form" | "results";
 
 export function QuickAddButton({
   defaultOpen,
@@ -47,11 +49,13 @@ export function QuickAddButton({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(!!defaultOpen);
+  const [session, setSession] = useState(0);
+  const isDesktop = useIsDesktop();
   const viewport = useVisualViewportLayout();
 
-  // Keep the bottom sheet inside the visible area above the soft keyboard.
+  // Keep the mobile bottom sheet above the soft keyboard.
   const sheetStyle = (() => {
-    if (!viewport || viewport.bottomOffset <= 0) return undefined;
+    if (isDesktop || !viewport || viewport.bottomOffset <= 0) return undefined;
     const height = Math.max(240, Math.round(viewport.height * 0.96));
     return {
       bottom: viewport.bottomOffset,
@@ -60,43 +64,82 @@ export function QuickAddButton({
     };
   })();
 
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (next) setSession((n) => n + 1);
+  }
+
+  const trigger = (
+    <Button
+      size="default"
+      className="gap-1.5"
+      onClick={() => handleOpenChange(true)}
+    >
+      <Plus className="size-4" />
+      Add
+    </Button>
+  );
+
+  if (isDesktop) {
+    return (
+      <>
+        {trigger}
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+          <DialogContent
+            showCloseButton={false}
+            className="grid h-[min(92dvh,48rem)] max-h-[min(92dvh,48rem)] w-full max-w-[calc(100%-2rem)] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden rounded-2xl bg-popover p-0 sm:max-w-md"
+          >
+            <QuickAddForm
+              key={session}
+              onDone={() => handleOpenChange(false)}
+              titleAs="dialog"
+            />
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button size="default" className="gap-1.5">
-          <Plus className="size-4" />
-          Add
-        </Button>
-      </SheetTrigger>
-      <SheetContent
-        side="bottom"
-        style={sheetStyle}
-        className={cn(
-          "gap-0 overflow-hidden rounded-none bg-popover p-0",
-          "max-h-[min(92dvh,100%)]",
-          "md:inset-y-0 md:right-0 md:bottom-0 md:left-auto md:h-full md:max-h-none md:w-full md:max-w-md md:rounded-none",
-        )}
-      >
-        <div className="flex max-h-[inherit] min-h-0 flex-1 flex-col overflow-hidden md:h-full">
-          <SheetHeader className="shrink-0 border-b border-border/60 pr-12">
-            <SheetTitle className="font-[family-name:var(--font-display)] text-xl">
-              Add something new
-            </SheetTitle>
-          </SheetHeader>
-          <QuickAddForm onDone={() => setOpen(false)} />
-        </div>
-      </SheetContent>
-    </Sheet>
+    <>
+      {trigger}
+      <Sheet open={open} onOpenChange={handleOpenChange}>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          style={sheetStyle}
+          className={cn(
+            "gap-0 overflow-hidden rounded-t-2xl bg-popover p-0",
+            "max-h-[min(92dvh,100%)]",
+          )}
+        >
+          <div className="flex max-h-[inherit] min-h-0 flex-1 flex-col overflow-hidden">
+            <QuickAddForm
+              key={session}
+              onDone={() => handleOpenChange(false)}
+              titleAs="sheet"
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }
 
-function QuickAddForm({ onDone }: { onDone: () => void }) {
+function QuickAddForm({
+  onDone,
+  titleAs,
+}: {
+  onDone: () => void;
+  titleAs: "dialog" | "sheet";
+}) {
   const addActivity = useShumiStore((s) => s.addActivity);
   const setStatus = useShumiStore((s) => s.setStatus);
   const activeCount = useShumiStore((s) => s.activeCount);
   const settings = useShumiStore((s) => s.settings);
   const addCustomCategory = useShumiStore((s) => s.addCustomCategory);
 
+  const [panel, setPanel] = useState<Panel>("form");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<CategoryId>(readLastCategory);
   const [customLabel, setCustomLabel] = useState("");
@@ -112,7 +155,6 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
   const [lookupQ, setLookupQ] = useState("");
   const [looking, setLooking] = useState(false);
   const [results, setResults] = useState<LookupResult[]>([]);
-  const [resultsOpen, setResultsOpen] = useState(false);
   const [pendingActive, setPendingActive] = useState<string | null>(null);
   const [newCat, setNewCat] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -129,6 +171,12 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
 
   const lookupReady = lookupQ.trim().length >= 2;
 
+  const resultsSubtitle = looking
+    ? `Searching for “${lookupQ.trim()}”…`
+    : results.length > 0
+      ? `${results.length} match${results.length === 1 ? "" : "es"}`
+      : `No matches for “${lookupQ.trim()}”`;
+
   async function runSearch() {
     const q = lookupQ.trim();
     if (q.length < 2) {
@@ -137,14 +185,14 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
     }
     searchRef.current?.blur();
     setResults([]);
-    setResultsOpen(true);
+    setPanel("results");
     setLooking(true);
     try {
       const next = await lookupMedia(q, category);
       setResults(next);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Lookup failed");
-      setResultsOpen(false);
+      setPanel("form");
     } finally {
       setLooking(false);
     }
@@ -176,7 +224,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
     });
     setResults([]);
     setLookupQ("");
-    setResultsOpen(false);
+    setPanel("form");
     searchRef.current?.blur();
     toast.success("Details filled — tweak anything you want");
   }
@@ -262,241 +310,278 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
     writeLastCategory(next);
   }
 
+  function onChromeClose() {
+    if (panel === "results") {
+      if (looking) return;
+      setPanel("form");
+      return;
+    }
+    onDone();
+  }
+
+  const heading =
+    panel === "results" ? "Results" : "Add something new";
+  const chromeDescription =
+    panel === "results"
+      ? resultsSubtitle
+      : "Search for a title or enter details manually.";
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-3 border-b border-border/50 px-4 py-4">
-        <div className="space-y-2">
-          <Label>Category</Label>
-          <Select
-            value={category}
-            onValueChange={(v) => setCategoryAndRemember(v as CategoryId)}
-          >
-            <SelectTrigger className="h-11 w-full text-base data-[size=default]:h-11 md:text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" align="start" className="w-[var(--radix-select-trigger-width)]">
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.id} className="min-h-11 text-base md:min-h-8 md:text-sm">
-                  {c.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
-            Pick the type first so search looks in the right place.
-          </p>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="shumi-lookup">Find cover & details</Label>
-          <div className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute top-3.5 left-3 size-5 text-foreground/35" />
-              <Input
-                ref={searchRef}
-                id="shumi-lookup"
-                value={lookupQ}
-                onChange={(e) => setLookupQ(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void runSearch();
-                  }
-                }}
-                placeholder={
-                  category === "video-games"
-                    ? "Search games…"
-                    : category === "anime"
-                      ? "Search anime…"
-                      : "Search the web…"
-                }
-                enterKeyHint="search"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                className="h-11 pl-10"
-              />
-            </div>
-            <Button
-              type="button"
-              size="touch"
-              className="shrink-0 gap-1.5 px-3"
-              disabled={looking || !lookupReady}
-              onClick={() => void runSearch()}
-            >
-              {looking ? (
-                <Loader2 className="size-5 animate-spin" />
-              ) : (
-                <Search className="size-5" />
-              )}
-              Search
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
-        <div className="flex gap-4">
-          <div className="space-y-2">
-            <Cover
-              src={coverUrl}
-              fallbacks={coverFallbacks}
-              title={title || "New"}
-              category={category}
-              size="lg"
-            />
-            <label className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 text-sm text-foreground/70 hover:bg-foreground/8">
-              <Upload className="size-4" />
-              Upload
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => onFile(e.target.files?.[0])}
-              />
-            </label>
-          </div>
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="title">Title</Label>
-              <Input
-                id="title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="What did you find?"
-                className="h-11"
-              />
-            </div>
-            {estMinutes != null && (
-              <p className="text-xs text-muted-foreground">
-                Typical session ~{estMinutes}m
-                {episodes ? ` · ${episodes} eps` : ""}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="flex gap-2">
-          <Input
-            value={newCat}
-            onChange={(e) => setNewCat(e.target.value)}
-            placeholder="New custom category"
-            className="h-11"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="touch"
-            className="shrink-0 border-foreground/15"
-            onClick={() => {
-              if (!newCat.trim()) return;
-              const id = addCustomCategory(newCat.trim());
-              setCategoryAndRemember(id);
-              setCustomLabel(newCat.trim());
-              setNewCat("");
-              toast.success("Category added");
-            }}
-          >
-            Add
-          </Button>
-        </div>
-
-        <div className="flex flex-col gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <Button size="touch" className="w-full" onClick={() => save("wishlist")}>
-            Save to wishlist
-          </Button>
-          <Button
-            size="touch"
-            variant="secondary"
-            className="w-full bg-foreground/10"
-            onClick={() => save("up-next")}
-          >
-            Up next
-          </Button>
-          <Button
-            size="touch"
-            variant="outline"
-            className="w-full border-foreground/15"
-            onClick={() => save("active")}
-          >
-            Start active
-          </Button>
-        </div>
-      </div>
-
-      <Dialog
-        open={resultsOpen}
-        onOpenChange={(open) => {
-          if (!looking) setResultsOpen(open);
-        }}
-      >
-        <DialogContent
-          showCloseButton={false}
-          className="flex max-h-[min(85dvh,40rem)] w-full max-w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-popover p-0 sm:max-w-md"
-        >
-          <DialogHeader className="shrink-0 gap-1 border-b border-border/60 px-4 py-3.5 pr-14">
+      <div className="relative shrink-0 border-b border-border/60 px-4 py-3.5 pr-14">
+        {titleAs === "dialog" ? (
+          <DialogHeader className="gap-1 text-left">
             <DialogTitle className="font-[family-name:var(--font-display)] text-xl">
-              Results
+              {heading}
             </DialogTitle>
-            <DialogDescription className="text-foreground/50">
-              {looking
-                ? `Searching for “${lookupQ.trim()}”…`
-                : results.length > 0
-                  ? `${results.length} match${results.length === 1 ? "" : "es"}`
-                  : `No matches for “${lookupQ.trim()}”`}
+            <DialogDescription
+              className={
+                panel === "results" ? "text-foreground/50" : "sr-only"
+              }
+            >
+              {chromeDescription}
             </DialogDescription>
           </DialogHeader>
-          <DialogClose asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="absolute top-2 right-2 size-11"
-              aria-label="Close results"
+        ) : (
+          <SheetHeader className="gap-1 p-0 text-left">
+            <SheetTitle className="font-[family-name:var(--font-display)] text-xl">
+              {heading}
+            </SheetTitle>
+            <SheetDescription
+              className={
+                panel === "results" ? "text-foreground/50" : "sr-only"
+              }
             >
-              <X className="size-5" />
-            </Button>
-          </DialogClose>
+              {chromeDescription}
+            </SheetDescription>
+          </SheetHeader>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="absolute top-2 right-2 size-11"
+          aria-label={panel === "results" ? "Back to form" : "Close"}
+          disabled={panel === "results" && looking}
+          onClick={onChromeClose}
+        >
+          <X className="size-5" />
+        </Button>
+      </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            {looking ? (
-              <div className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-muted-foreground">
-                <Loader2 className="size-6 animate-spin" />
-                <p className="text-sm">Looking things up…</p>
-              </div>
-            ) : results.length === 0 ? (
-              <p className="px-4 py-16 text-center text-sm text-muted-foreground">
-                No matches — try another title or add details below.
-              </p>
-            ) : (
-              <ul className="space-y-0.5 px-2 py-2">
-                {results.map((r) => (
-                  <li key={`${r.provider}-${r.id}`}>
-                    <button
-                      type="button"
-                      onClick={() => applyResult(r)}
-                      className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-3 text-left hover:bg-foreground/8 active:bg-foreground/10"
+      {panel === "results" ? (
+        <div className="flex min-h-[min(60dvh,28rem)] flex-1 flex-col overflow-y-auto overscroll-contain md:min-h-0">
+          {looking ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-muted-foreground">
+              <Loader2 className="size-6 animate-spin" />
+              <p className="text-sm">Looking things up…</p>
+            </div>
+          ) : results.length === 0 ? (
+            <p className="flex flex-1 items-center justify-center px-4 py-16 text-center text-sm text-muted-foreground">
+              No matches — try another title or add details below.
+            </p>
+          ) : (
+            <ul className="space-y-0.5 px-2 py-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {results.map((r) => (
+                <li key={`${r.provider}-${r.id}`}>
+                  <button
+                    type="button"
+                    onClick={() => applyResult(r)}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-3 text-left hover:bg-foreground/8 active:bg-foreground/10"
+                  >
+                    <Cover
+                      src={r.coverUrl}
+                      fallbacks={r.coverFallbacks}
+                      title={r.title}
+                      category={category}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm">{r.title}</p>
+                      <p className="truncate text-xs text-foreground/40">
+                        {r.subtitle || r.provider}
+                      </p>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="shrink-0 space-y-3 border-b border-border/50 px-4 py-4">
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <Select
+                value={category}
+                onValueChange={(v) => setCategoryAndRemember(v as CategoryId)}
+              >
+                <SelectTrigger className="h-11 w-full text-base data-[size=default]:h-11 md:text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent
+                  position="popper"
+                  align="start"
+                  className="w-[var(--radix-select-trigger-width)]"
+                >
+                  {categories.map((c) => (
+                    <SelectItem
+                      key={c.id}
+                      value={c.id}
+                      className="min-h-11 text-base md:min-h-8 md:text-sm"
                     >
-                      <Cover
-                        src={r.coverUrl}
-                        fallbacks={r.coverFallbacks}
-                        title={r.title}
-                        category={category}
-                        size="sm"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm">{r.title}</p>
-                        <p className="truncate text-xs text-foreground/40">
-                          {r.subtitle || r.provider}
-                        </p>
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Pick the type first so search looks in the right place.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="shumi-lookup">Find cover & details</Label>
+              <div className="flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute top-3.5 left-3 size-5 text-foreground/35" />
+                  <Input
+                    ref={searchRef}
+                    id="shumi-lookup"
+                    value={lookupQ}
+                    onChange={(e) => setLookupQ(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void runSearch();
+                      }
+                    }}
+                    placeholder={
+                      category === "video-games"
+                        ? "Search games…"
+                        : category === "anime"
+                          ? "Search anime…"
+                          : "Search the web…"
+                    }
+                    enterKeyHint="search"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="h-11 pl-10"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  size="touch"
+                  className="shrink-0 gap-1.5 px-3"
+                  disabled={looking || !lookupReady}
+                  onClick={() => void runSearch()}
+                >
+                  {looking ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    <Search className="size-5" />
+                  )}
+                  Search
+                </Button>
+              </div>
+            </div>
           </div>
-        </DialogContent>
-      </Dialog>
+
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
+            <div className="flex gap-4">
+              <div className="space-y-2">
+                <Cover
+                  src={coverUrl}
+                  fallbacks={coverFallbacks}
+                  title={title || "New"}
+                  category={category}
+                  size="lg"
+                />
+                <label className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 text-sm text-foreground/70 hover:bg-foreground/8">
+                  <Upload className="size-4" />
+                  Upload
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => onFile(e.target.files?.[0])}
+                  />
+                </label>
+              </div>
+              <div className="min-w-0 flex-1 space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="title">Title</Label>
+                  <Input
+                    id="title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="What did you find?"
+                    className="h-11"
+                  />
+                </div>
+                {estMinutes != null && (
+                  <p className="text-xs text-muted-foreground">
+                    Typical session ~{estMinutes}m
+                    {episodes ? ` · ${episodes} eps` : ""}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <Input
+                value={newCat}
+                onChange={(e) => setNewCat(e.target.value)}
+                placeholder="New custom category"
+                className="h-11"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="touch"
+                className="shrink-0 border-foreground/15"
+                onClick={() => {
+                  if (!newCat.trim()) return;
+                  const id = addCustomCategory(newCat.trim());
+                  setCategoryAndRemember(id);
+                  setCustomLabel(newCat.trim());
+                  setNewCat("");
+                  toast.success("Category added");
+                }}
+              >
+                Add
+              </Button>
+            </div>
+
+            <div className="flex flex-col gap-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <Button
+                size="touch"
+                className="w-full"
+                onClick={() => save("wishlist")}
+              >
+                Save to wishlist
+              </Button>
+              <Button
+                size="touch"
+                variant="secondary"
+                className="w-full bg-foreground/10"
+                onClick={() => save("up-next")}
+              >
+                Up next
+              </Button>
+              <Button
+                size="touch"
+                variant="outline"
+                className="w-full border-foreground/15"
+                onClick={() => save("active")}
+              >
+                Start active
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
 
       <SoftActivateDialog
         open={!!pendingActive}
