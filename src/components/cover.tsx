@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { cn } from "cn";
 import { coverUrlCandidates } from "@/lib/lookup";
 import { Clapperboard, Film, Gamepad2, Package, Tv, Wrench } from "lucide-react";
@@ -41,13 +41,16 @@ export function Cover({
     () => coverUrlCandidates(src, fallbacks),
     [src, fallbacks],
   );
+  const resetKey = candidates.join("\0");
   const [index, setIndex] = useState(0);
-
-  useEffect(() => {
+  const [seenKey, setSeenKey] = useState(resetKey);
+  // Reset when the cover URL set changes (React-recommended during-render adjust).
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey);
     setIndex(0);
-  }, [src, fallbacks]);
+  }
 
-  const current = candidates[index];
+  const current = candidates[seenKey === resetKey ? index : 0];
   const sizes = {
     sm: "h-14 w-10",
     md: "h-24 w-[4.5rem]",

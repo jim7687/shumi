@@ -136,10 +136,7 @@ function QuickAddForm({
   const compactSearch = searching && (keyboardOpen || lookupFocused);
 
   useEffect(() => {
-    if (!lookupReady) {
-      setResults([]);
-      return;
-    }
+    if (!lookupReady) return;
     const q = lookupQ.trim();
     const t = setTimeout(async () => {
       setLooking(true);
@@ -322,7 +319,11 @@ function QuickAddForm({
               ref={searchRef}
               id="shumi-lookup"
               value={lookupQ}
-              onChange={(e) => setLookupQ(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setLookupQ(next);
+                if (next.trim().length < 2) setResults([]);
+              }}
               onFocus={() => setLookupFocused(true)}
               onBlur={() => {
                 // Delay so result taps register before we collapse.

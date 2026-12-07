@@ -18,37 +18,38 @@ export function useVisualViewportLayout(): VisualViewportLayout | null {
   const [layout, setLayout] = useState<VisualViewportLayout | null>(null);
 
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) {
-      setLayout({
-        height: window.innerHeight,
-        bottomOffset: 0,
-        keyboardOpen: false,
-      });
-      return;
-    }
-
-    const update = () => {
+    const read = (): VisualViewportLayout => {
+      const vv = window.visualViewport;
+      if (!vv) {
+        return {
+          height: window.innerHeight,
+          bottomOffset: 0,
+          keyboardOpen: false,
+        };
+      }
       const height = Math.round(vv.height);
       const bottomOffset = Math.max(
         0,
         Math.round(window.innerHeight - vv.height - vv.offsetTop),
       );
-      setLayout({
+      return {
         height,
         bottomOffset,
         keyboardOpen: bottomOffset > 80,
-      });
+      };
     };
 
-    update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
-    window.addEventListener("resize", update);
+    const onChange = () => setLayout(read());
+    onChange();
+
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", onChange);
+    vv?.addEventListener("scroll", onChange);
+    window.addEventListener("resize", onChange);
     return () => {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      vv?.removeEventListener("resize", onChange);
+      vv?.removeEventListener("scroll", onChange);
+      window.removeEventListener("resize", onChange);
     };
   }, []);
 
