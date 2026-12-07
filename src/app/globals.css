@@ -204,6 +204,34 @@
     var(--background);
 }
 
+/*
+ * iOS 26+ colours the status / home-indicator bars from a fixed edge element
+ * (>10px deep, spanning the viewport). Same approach as Kakitori.
+ */
+.edge-tint {
+  display: none;
+  position: fixed;
+  z-index: 5;
+  right: 0;
+  left: 0;
+  background-color: var(--background);
+  pointer-events: none;
+}
+
+.ios .edge-tint {
+  display: block;
+}
+
+.edge-tint-top {
+  top: 0;
+  height: 12px;
+}
+
+.edge-tint-bottom {
+  bottom: 0;
+  height: max(8px, env(safe-area-inset-bottom, 0px));
+}
+
 .shumi-panel {
   border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
   border-radius: var(--radius-xl);

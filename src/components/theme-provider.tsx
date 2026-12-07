@@ -1,7 +1,7 @@
 "use client";
 
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { applyAccentColor, DEFAULT_ACCENT } from "@/lib/accent";
 import { useShumiStore } from "@/lib/store";
 import type { ThemePreference } from "@/lib/types";
@@ -10,6 +10,14 @@ const THEME_COLOR = {
   light: "#f6f6f8",
   dark: "#1a1b20",
 } as const;
+
+function isIOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
 
 function preferenceToNext(
   theme: ThemePreference | undefined,
@@ -38,11 +46,33 @@ function syncThemeColor(preference: ThemePreference | undefined) {
   }
 }
 
+/**
+ * iOS 26+ keeps the first edge strip it samples; recreate them after a theme
+ * change so the status / home bars pick up the new page colour (Kakitori).
+ */
+function refreshEdgeTints(first: boolean) {
+  if (first || !isIOS()) return;
+  for (const strip of document.querySelectorAll(".edge-tint")) strip.remove();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      for (const strip of document.querySelectorAll(".edge-tint")) strip.remove();
+      for (const edge of ["bottom", "top"] as const) {
+        const strip = document.createElement("div");
+        strip.className = `edge-tint edge-tint-${edge}`;
+        strip.setAttribute("aria-hidden", "true");
+        document.body.prepend(strip);
+      }
+    });
+  });
+}
+
 function ThemeBridge() {
   const { setTheme, resolvedTheme } = useTheme();
   const theme = useShumiStore((s) => s.settings.theme);
   const accentColor = useShumiStore((s) => s.settings.accentColor);
   const hydrated = useShumiStore((s) => s.hydrated);
+  const firstBars = useRef(true);
+  const pending = useRef(0);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -52,6 +82,14 @@ function ThemeBridge() {
   useEffect(() => {
     if (!hydrated) return;
     syncThemeColor(theme);
+    const first = firstBars.current;
+    firstBars.current = false;
+    cancelAnimationFrame(pending.current);
+    // Defer strip rebuild to the double-rAF inside refreshEdgeTints.
+    pending.current = requestAnimationFrame(() => {
+      refreshEdgeTints(first);
+    });
+    return () => cancelAnimationFrame(pending.current);
   }, [hydrated, theme, resolvedTheme]);
 
   useEffect(() => {

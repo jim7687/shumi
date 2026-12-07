@@ -24,7 +24,8 @@ export const metadata: Metadata = {
   applicationName: "shumi",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    // `default` (opaque) — not `black-translucent`, which paints a blurred strip over the top of the PWA.
+    statusBarStyle: "default",
     title: "shumi",
   },
   formatDetection: { telephone: false },
@@ -58,6 +59,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${outfit.variable} ${fraunces.variable} h-full`}
     >
       <body className="min-h-full bg-background font-sans text-foreground antialiased">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var r=document.documentElement;if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))r.classList.add("ios");})();`,
+          }}
+        />
+        {/* iOS 26+ samples these fixed edge strips for status/home-indicator colour. */}
+        <div className="edge-tint edge-tint-top" aria-hidden="true" />
+        <div className="edge-tint edge-tint-bottom" aria-hidden="true" />
         <PwaBootstrap />
         <Providers>
           <AppShell>{children}</AppShell>
