@@ -28,7 +28,7 @@ export function PwaBootstrap() {
   }
   if (${production ? "true" : "false"} && "serviceWorker" in navigator && !w.__shumiSwQueued) {
     w.__shumiSwQueued = true;
-    var sw = (BASE || "") + "/sw.js?v=" + encodeURIComponent(BUILD);
+    var sw = (BASE || "") + "/sw.js";
     var scope = BASE ? BASE + "/" : "/";
     navigator.serviceWorker.register(sw, { scope: scope }).catch(function () {});
   }

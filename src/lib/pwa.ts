@@ -36,8 +36,10 @@ const BUILD_ID =
     ? process.env.NEXT_PUBLIC_BUILD_ID
     : "shumi-dev";
 
-/** Absolute under the site root, including GitHub Pages `/shumi`. */
-const WORKER = `${withBase("/sw.js")}?v=${encodeURIComponent(BUILD_ID)}`;
+/** Absolute under the site root, including GitHub Pages `/shumi`.
+ * No query string: build id is stamped into sw.js at deploy time so update()
+ * sees new bytes (Kakitori). A ?v= pin would keep checking the old URL. */
+const WORKER = withBase("/sw.js");
 const WORKER_SCOPE = BASE_PATH ? `${BASE_PATH}/` : "/";
 const INSTALL_LATER_KEY = "shumi-install-later";
 export const INSTALL_LATER_MS = 14 * 24 * 60 * 60 * 1000;
@@ -295,11 +297,32 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
   if (!supported || !registration) return "unsupported";
   if (updateReady()) return "found";
   try {
-    await registration.update();
+    const found = await new Promise<boolean>((resolve) => {
+      let settled = false;
+      const finish = (value: boolean) => {
+        if (settled) return;
+        settled = true;
+        registration?.removeEventListener("updatefound", onFound);
+        resolve(value);
+      };
+      const onFound = () => finish(true);
+      registration!.addEventListener("updatefound", onFound);
+      void registration!
+        .update()
+        .then(() => {
+          // update() can resolve before installing is attached; give Safari a beat.
+          window.setTimeout(() => {
+            finish(
+              Boolean(registration?.installing || registration?.waiting),
+            );
+          }, 400);
+        })
+        .catch(() => finish(false));
+    });
+    return found ? "found" : "current";
   } catch {
     return "offline";
   }
-  return registration.installing || registration.waiting ? "found" : "current";
 }
 
 type ShumiWindow = Window & {

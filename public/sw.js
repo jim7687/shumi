@@ -1,7 +1,7 @@
-/* shumi service worker: precache shell, report progress, apply updates on SKIP_WAITING */
-const BUILD = self.location.search.includes("v=")
-  ? new URL(self.location.href).searchParams.get("v") || "shumi"
-  : "shumi-shell-v1";
+/* shumi service worker: precache shell, report progress, apply updates on SKIP_WAITING.
+ * The BUILD string below is stamped at Pages build time so each deploy changes this
+ * file and registration.update() can detect a new version (same idea as Kakitori). */
+const BUILD = "__SHUMI_BUILD_ID__";
 
 /** `/shumi` when hosted on GitHub Pages; empty at the domain root. */
 const BASE = (() => {

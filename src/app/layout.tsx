@@ -61,7 +61,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-full bg-background font-sans text-foreground antialiased">
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var r=document.documentElement;if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))r.classList.add("ios");})();`,
+            __html: `(function(){var r=document.documentElement;var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(ios)r.classList.add("ios");if(window.matchMedia("(display-mode: standalone)").matches||navigator.standalone)r.classList.add("standalone");})();`,
           }}
         />
         {/* iOS 26+ samples these fixed edge strips for status/home-indicator colour. */}

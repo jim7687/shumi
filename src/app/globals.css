@@ -208,26 +208,32 @@
 }
 
 /*
- * Kakitori-style edge strips: iOS 26+ samples a fixed edge element for bar colour.
- * Top strip covers the full safe-area so a translucent status bar only blurs solid page colour.
+ * Kakitori-style edge strips for installed PWAs only (not Safari tabs — that
+ * painted a black band above the page). iOS 26+ samples these for bar colour.
  */
 .edge-tint {
   display: none;
   position: fixed;
-  z-index: 40;
+  z-index: 5;
   right: 0;
   left: 0;
   background-color: var(--background);
   pointer-events: none;
 }
 
-.ios .edge-tint {
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .ios .edge-tint {
+    display: block;
+  }
+}
+
+html.standalone.ios .edge-tint {
   display: block;
 }
 
 .edge-tint-top {
   top: 0;
-  height: max(12px, env(safe-area-inset-top, 0px));
+  height: 12px;
 }
 
 .edge-tint-bottom {
