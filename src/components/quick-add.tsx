@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Search, Upload, Loader2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Plus, Search, Upload, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Sheet,
   SheetContent,
@@ -75,23 +83,14 @@ export function QuickAddButton({
               Add something new
             </SheetTitle>
           </SheetHeader>
-          <QuickAddForm
-            onDone={() => setOpen(false)}
-            keyboardOpen={Boolean(viewport?.keyboardOpen)}
-          />
+          <QuickAddForm onDone={() => setOpen(false)} />
         </div>
       </SheetContent>
     </Sheet>
   );
 }
 
-function QuickAddForm({
-  onDone,
-  keyboardOpen,
-}: {
-  onDone: () => void;
-  keyboardOpen: boolean;
-}) {
+function QuickAddForm({ onDone }: { onDone: () => void }) {
   const addActivity = useShumiStore((s) => s.addActivity);
   const setStatus = useShumiStore((s) => s.setStatus);
   const activeCount = useShumiStore((s) => s.activeCount);
@@ -111,13 +110,12 @@ function QuickAddForm({
     | undefined
   >();
   const [lookupQ, setLookupQ] = useState("");
-  const [lookupFocused, setLookupFocused] = useState(false);
   const [looking, setLooking] = useState(false);
   const [results, setResults] = useState<LookupResult[]>([]);
+  const [resultsOpen, setResultsOpen] = useState(false);
   const [pendingActive, setPendingActive] = useState<string | null>(null);
   const [newCat, setNewCat] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const resultsRef = useRef<HTMLUListElement>(null);
 
   const categories = useMemo(() => {
     return [
@@ -130,34 +128,27 @@ function QuickAddForm({
   }, [settings.customCategories]);
 
   const lookupReady = lookupQ.trim().length >= 2;
-  const searching =
-    lookupFocused || lookupQ.trim().length > 0 || results.length > 0;
-  // On a small keyboard-open viewport, park the rest of the form so search + hits stay usable.
-  const compactSearch = searching && (keyboardOpen || lookupFocused);
 
-  useEffect(() => {
-    if (!lookupReady) return;
+  async function runSearch() {
     const q = lookupQ.trim();
-    const t = setTimeout(async () => {
-      setLooking(true);
-      try {
-        const next = await lookupMedia(q, category);
-        setResults(next);
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Lookup failed");
-      } finally {
-        setLooking(false);
-      }
-    }, 450);
-    return () => clearTimeout(t);
-  }, [lookupQ, category, lookupReady]);
-
-  useEffect(() => {
-    if (results.length === 0) return;
-    resultsRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [results.length]);
-
-  const shownResults = lookupReady ? results : [];
+    if (q.length < 2) {
+      toast.message("Type at least 2 characters");
+      return;
+    }
+    searchRef.current?.blur();
+    setResults([]);
+    setResultsOpen(true);
+    setLooking(true);
+    try {
+      const next = await lookupMedia(q, category);
+      setResults(next);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Lookup failed");
+      setResultsOpen(false);
+    } finally {
+      setLooking(false);
+    }
+  }
 
   function applyResult(r: LookupResult) {
     setTitle(r.title);
@@ -185,7 +176,7 @@ function QuickAddForm({
     });
     setResults([]);
     setLookupQ("");
-    setLookupFocused(false);
+    setResultsOpen(false);
     searchRef.current?.blur();
     toast.success("Details filled — tweak anything you want");
   }
@@ -283,7 +274,7 @@ function QuickAddForm({
             <SelectTrigger className="h-11 w-full text-base data-[size=default]:h-11 md:text-sm">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start" className="w-[var(--radix-select-trigger-width)]">
               {categories.map((c) => (
                 <SelectItem key={c.id} value={c.id} className="min-h-11 text-base md:min-h-8 md:text-sm">
                   {c.label}
@@ -296,106 +287,54 @@ function QuickAddForm({
           </p>
         </div>
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="shumi-lookup">Find cover & details</Label>
-            {compactSearch && (
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center px-2 text-base text-primary"
-                onClick={() => {
-                  setLookupFocused(false);
-                  setLookupQ("");
-                  setResults([]);
-                  searchRef.current?.blur();
+          <Label htmlFor="shumi-lookup">Find cover & details</Label>
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute top-3.5 left-3 size-5 text-foreground/35" />
+              <Input
+                ref={searchRef}
+                id="shumi-lookup"
+                value={lookupQ}
+                onChange={(e) => setLookupQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void runSearch();
+                  }
                 }}
-              >
-                Done
-              </button>
-            )}
-          </div>
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-3.5 left-3 size-5 text-foreground/35" />
-            <Input
-              ref={searchRef}
-              id="shumi-lookup"
-              value={lookupQ}
-              onChange={(e) => {
-                const next = e.target.value;
-                setLookupQ(next);
-                if (next.trim().length < 2) setResults([]);
-              }}
-              onFocus={() => setLookupFocused(true)}
-              onBlur={() => {
-                // Delay so result taps register before we collapse.
-                window.setTimeout(() => setLookupFocused(false), 180);
-              }}
-              placeholder={
-                category === "video-games"
-                  ? "Search games…"
-                  : category === "anime"
-                    ? "Search anime…"
-                    : "Search the web…"
-              }
-              enterKeyHint="search"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              className="h-11 pl-10"
-            />
-            {looking && (
-              <Loader2 className="absolute top-3.5 right-3 size-5 animate-spin text-foreground/50" />
-            )}
+                placeholder={
+                  category === "video-games"
+                    ? "Search games…"
+                    : category === "anime"
+                      ? "Search anime…"
+                      : "Search the web…"
+                }
+                enterKeyHint="search"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                className="h-11 pl-10"
+              />
+            </div>
+            <Button
+              type="button"
+              size="touch"
+              className="shrink-0 gap-1.5 px-3"
+              disabled={looking || !lookupReady}
+              onClick={() => void runSearch()}
+            >
+              {looking ? (
+                <Loader2 className="size-5 animate-spin" />
+              ) : (
+                <Search className="size-5" />
+              )}
+              Search
+            </Button>
           </div>
         </div>
       </div>
 
-      {shownResults.length > 0 && (
-        <ul
-          ref={resultsRef}
-          className={cn(
-            "min-h-0 space-y-1 overflow-y-auto overscroll-contain px-3 py-2",
-            compactSearch ? "flex-1" : "max-h-40 shrink-0 md:max-h-48",
-          )}
-        >
-          {shownResults.map((r) => (
-            <li key={`${r.provider}-${r.id}`}>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => applyResult(r)}
-                className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-3 text-left hover:bg-foreground/8 active:bg-foreground/10"
-              >
-                <Cover
-                  src={r.coverUrl}
-                  fallbacks={r.coverFallbacks}
-                  title={r.title}
-                  category={category}
-                  size="sm"
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-sm">{r.title}</p>
-                  <p className="truncate text-xs text-foreground/40">
-                    {r.subtitle || r.provider}
-                  </p>
-                </div>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {compactSearch && lookupReady && !looking && shownResults.length === 0 && (
-        <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-          No matches — try another title or add details below.
-        </p>
-      )}
-
-      <div
-        className={cn(
-          "min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4",
-          compactSearch && shownResults.length > 0 && "hidden md:block",
-        )}
-      >
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
         <div className="flex gap-4">
           <div className="space-y-2">
             <Cover
@@ -483,6 +422,81 @@ function QuickAddForm({
           </Button>
         </div>
       </div>
+
+      <Dialog
+        open={resultsOpen}
+        onOpenChange={(open) => {
+          if (!looking) setResultsOpen(open);
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="flex max-h-[min(85dvh,40rem)] w-full max-w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-popover p-0 sm:max-w-md"
+        >
+          <DialogHeader className="shrink-0 gap-1 border-b border-border/60 px-4 py-3.5 pr-14">
+            <DialogTitle className="font-[family-name:var(--font-display)] text-xl">
+              Results
+            </DialogTitle>
+            <DialogDescription className="text-foreground/50">
+              {looking
+                ? `Searching for “${lookupQ.trim()}”…`
+                : results.length > 0
+                  ? `${results.length} match${results.length === 1 ? "" : "es"}`
+                  : `No matches for “${lookupQ.trim()}”`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute top-2 right-2 size-11"
+              aria-label="Close results"
+            >
+              <X className="size-5" />
+            </Button>
+          </DialogClose>
+
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {looking ? (
+              <div className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-muted-foreground">
+                <Loader2 className="size-6 animate-spin" />
+                <p className="text-sm">Looking things up…</p>
+              </div>
+            ) : results.length === 0 ? (
+              <p className="px-4 py-16 text-center text-sm text-muted-foreground">
+                No matches — try another title or add details below.
+              </p>
+            ) : (
+              <ul className="space-y-0.5 px-2 py-2">
+                {results.map((r) => (
+                  <li key={`${r.provider}-${r.id}`}>
+                    <button
+                      type="button"
+                      onClick={() => applyResult(r)}
+                      className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-3 text-left hover:bg-foreground/8 active:bg-foreground/10"
+                    >
+                      <Cover
+                        src={r.coverUrl}
+                        fallbacks={r.coverFallbacks}
+                        title={r.title}
+                        category={category}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm">{r.title}</p>
+                        <p className="truncate text-xs text-foreground/40">
+                          {r.subtitle || r.provider}
+                        </p>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <SoftActivateDialog
         open={!!pendingActive}
