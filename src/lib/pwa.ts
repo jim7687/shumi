@@ -87,15 +87,36 @@ export function postponeUpdate(): void {
   emit();
 }
 
-export function applyUpdate(): void {
-  if (stale || !waiting) {
-    location.reload();
-    return;
+/** Drop Cache Storage entries, then reload so we do not revive the old shell. */
+async function hardReload(): Promise<void> {
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+  } catch {
+    // Still reload — better a soft refresh than a stuck banner.
   }
+  const url = new URL(location.href);
+  url.searchParams.delete("shumi_refresh");
+  url.searchParams.set("shumi_refresh", String(Date.now()));
+  location.replace(`${url.pathname}${url.search}${url.hash}`);
+}
+
+export function applyUpdate(): void {
+  const worker = waiting ?? registration?.waiting ?? null;
   reloadAsked = true;
   emit();
-  waiting.postMessage({ type: "SKIP_WAITING" });
-  window.setTimeout(() => location.reload(), 4000);
+  if (worker) {
+    worker.postMessage({ type: "SKIP_WAITING" });
+    // controllerchange normally reloads; this is the safety net.
+    window.setTimeout(() => {
+      void hardReload();
+    }, 4000);
+    return;
+  }
+  // New worker already active (this tab is just behind). Bust caches and reload.
+  void hardReload();
 }
 
 export function isStandalone(): boolean {
@@ -190,15 +211,23 @@ function onMessage(event: MessageEvent): void {
   offline = "ready";
   if (data.build && data.build !== BUILD_ID) {
     if (reloadAsked) {
-      location.reload();
+      void hardReload();
       return;
     }
+    // Controlling worker is newer than this document — tab needs a restart.
     stale = true;
     waiting = null;
     downloading = false;
-  } else if (data.type === "ACTIVE" && data.fresh) {
-    downloading = false;
-    download = null;
+  } else if (data.build && data.build === BUILD_ID) {
+    stale = false;
+    if (data.type === "ACTIVE" && data.fresh) {
+      downloading = false;
+      download = null;
+      if (reloadAsked) {
+        void hardReload();
+        return;
+      }
+    }
   }
   emit();
 }
@@ -316,6 +345,12 @@ export function startPwa(): void {
     return;
   }
 
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!reloadAsked || reloading) return;
+    reloading = true;
+    void hardReload();
+  });
   navigator.serviceWorker.addEventListener("message", onMessage);
   navigator.serviceWorker
     .register(WORKER, { scope: WORKER_SCOPE })
@@ -326,4 +361,15 @@ export function startPwa(): void {
     .catch(() => failed());
   navigator.serviceWorker.ready.then(track, () => {});
   addEventListener("online", () => void retryOffline());
+
+  // Drop the refresh busting param once the new document is up.
+  try {
+    const url = new URL(location.href);
+    if (url.searchParams.has("shumi_refresh")) {
+      url.searchParams.delete("shumi_refresh");
+      history.replaceState(history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  } catch {
+    // ignore
+  }
 }

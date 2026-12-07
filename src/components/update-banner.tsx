@@ -116,21 +116,16 @@ export function UpdateBanner() {
             <>
               <div>
                 <p className="font-medium leading-snug">
-                  {elsewhere
-                    ? "shumi was updated"
-                    : "A new version of shumi is ready"}
+                  A new version of shumi is ready
                 </p>
                 <p className="text-xs text-foreground/45">
                   {elsewhere
-                    ? "Another window took the new version. Restart this one to use it."
+                    ? "This tab is still on the old build. Restart to load the update — your library stays on this device."
                     : "Restarting takes a moment. Your library stays on this device."}
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => applyUpdate()}
-                >
+                <Button size="sm" onClick={() => applyUpdate()}>
                   Restart
                 </Button>
                 <Button

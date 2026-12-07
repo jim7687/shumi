@@ -80,12 +80,12 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
 
-  // Navigations: network first, cached shell fallback
+  // Navigations: always prefer the network so Restart can leave an old shell.
   if (req.mode === "navigate") {
     event.respondWith(
       (async () => {
         try {
-          const fresh = await fetch(req);
+          const fresh = await fetch(req, { cache: "no-store" });
           const cache = await caches.open(BUILD);
           void cache.put(asset("/"), fresh.clone());
           return fresh;
