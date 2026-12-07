@@ -276,25 +276,25 @@ function QuickAddForm({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-3 border-b border-border/50 px-4 py-3">
-        <div className="space-y-1.5">
+      <div className="shrink-0 space-y-3 border-b border-border/50 px-4 py-4">
+        <div className="space-y-2">
           <Label>Category</Label>
           <Select
             value={category}
             onValueChange={(v) => setCategoryAndRemember(v as CategoryId)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="h-11 w-full text-base data-[size=default]:h-11 md:text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {categories.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
+                <SelectItem key={c.id} value={c.id} className="min-h-11 text-base md:min-h-8 md:text-sm">
                   {c.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Pick the type first so search looks in the right place.
           </p>
         </div>
@@ -304,7 +304,7 @@ function QuickAddForm({
             {compactSearch && (
               <button
                 type="button"
-                className="text-xs text-primary"
+                className="inline-flex min-h-11 items-center px-2 text-base text-primary"
                 onClick={() => {
                   setLookupFocused(false);
                   setLookupQ("");
@@ -317,7 +317,7 @@ function QuickAddForm({
             )}
           </div>
           <div className="relative">
-            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-foreground/35" />
+            <Search className="pointer-events-none absolute top-3.5 left-3 size-5 text-foreground/35" />
             <Input
               ref={searchRef}
               id="shumi-lookup"
@@ -339,10 +339,10 @@ function QuickAddForm({
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
-              className="pl-9"
+              className="h-11 pl-10"
             />
             {looking && (
-              <Loader2 className="absolute top-2.5 right-3 size-4 animate-spin text-foreground/50" />
+              <Loader2 className="absolute top-3.5 right-3 size-5 animate-spin text-foreground/50" />
             )}
           </div>
         </div>
@@ -362,7 +362,7 @@ function QuickAddForm({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => applyResult(r)}
-                className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-foreground/8 active:bg-foreground/10"
+                className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-3 text-left hover:bg-foreground/8 active:bg-foreground/10"
               >
                 <Cover
                   src={r.coverUrl}
@@ -404,8 +404,8 @@ function QuickAddForm({
               category={category}
               size="lg"
             />
-            <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs text-foreground/70 hover:bg-foreground/8">
-              <Upload className="size-3.5" />
+            <label className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 text-sm text-foreground/70 hover:bg-foreground/8">
+              <Upload className="size-4" />
               Upload
               <input
                 type="file"
@@ -416,13 +416,14 @@ function QuickAddForm({
             </label>
           </div>
           <div className="min-w-0 flex-1 space-y-3">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="title">Title</Label>
               <Input
                 id="title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="What did you find?"
+                className="h-11"
               />
             </div>
             {estMinutes != null && (
@@ -439,10 +440,12 @@ function QuickAddForm({
             value={newCat}
             onChange={(e) => setNewCat(e.target.value)}
             placeholder="New custom category"
+            className="h-11"
           />
           <Button
             type="button"
             variant="outline"
+            size="touch"
             className="shrink-0 border-foreground/15"
             onClick={() => {
               if (!newCat.trim()) return;
@@ -457,20 +460,22 @@ function QuickAddForm({
           </Button>
         </div>
 
-        <div className="flex flex-col gap-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:flex-row">
-          <Button className="flex-1" onClick={() => save("wishlist")}>
+        <div className="flex flex-col gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <Button size="touch" className="w-full" onClick={() => save("wishlist")}>
             Save to wishlist
           </Button>
           <Button
+            size="touch"
             variant="secondary"
-            className="flex-1 bg-foreground/10"
+            className="w-full bg-foreground/10"
             onClick={() => save("up-next")}
           >
             Up next
           </Button>
           <Button
+            size="touch"
             variant="outline"
-            className="flex-1 border-foreground/15"
+            className="w-full border-foreground/15"
             onClick={() => save("active")}
           >
             Start active
