@@ -15,14 +15,14 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Cove — hobby harbor",
+  title: "shumi",
   description:
     "A calm personal library for anime, games, gunpla, and whatever you’re into — without turning hobbies into homework.",
-  applicationName: "Cove",
+  applicationName: "shumi",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Cove",
+    title: "shumi",
   },
   formatDetection: { telephone: false },
   icons: {

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ActivityRail } from "@/components/activity-card";
 import { QuickAddButton } from "@/components/quick-add";
 import { ClientOnly } from "@/components/client-only";
-import { useCoveStore } from "@/lib/store";
+import { useShumiStore } from "@/lib/store";
 import { suggestWhatNext } from "@/lib/recommend";
 import { formatMinutes, formatRelative } from "@/lib/format";
 import { Cover } from "@/components/cover";
@@ -29,9 +29,9 @@ export default function DashboardPage() {
 }
 
 function DashboardInner() {
-  const hydrated = useCoveStore((s) => s.hydrated);
-  const activities = useCoveStore((s) => s.activities);
-  const sessions = useCoveStore((s) => s.sessions);
+  const hydrated = useShumiStore((s) => s.hydrated);
+  const activities = useShumiStore((s) => s.activities);
+  const sessions = useShumiStore((s) => s.sessions);
   const [now, setNow] = useState(0);
 
   useEffect(() => setNow(Date.now()), []);
@@ -63,13 +63,13 @@ function DashboardInner() {
 
   return (
     <div className="space-y-8">
-      <header className="cove-enter flex items-end justify-between gap-3">
+      <header className="shumi-enter flex items-end justify-between gap-3">
         <div>
-          <p className="text-xs tracking-[0.2em] text-[oklch(0.72_0.1_185)] uppercase">
-            Cove
+          <p className="text-xs tracking-[0.2em] text-[oklch(0.72_0.1_185)] lowercase">
+            shumi
           </p>
           <h1 className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-white sm:text-4xl">
-            Your harbor
+            your hobbies
           </h1>
           <p className="mt-1 max-w-md text-sm text-white/50">
             See what’s in motion — pause anytime. Nothing here is overdue.
@@ -78,7 +78,7 @@ function DashboardInner() {
         <QuickAddButton />
       </header>
 
-      <div className="cove-enter cove-enter-delay-1 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="shumi-enter shumi-enter-delay-1 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Active" value={String(active.length)} />
         <Stat label="On hold" value={String(onHold.length)} />
         <Stat label="In progress-ish" value={String(unfinished.length)} />
@@ -91,10 +91,10 @@ function DashboardInner() {
       </div>
 
       {suggestion && (
-        <section className="cove-enter cove-enter-delay-2 overflow-hidden rounded-3xl border border-[oklch(0.72_0.12_185_/0.25)] bg-gradient-to-br from-[oklch(0.22_0.05_200)] to-[oklch(0.15_0.03_210)] p-4 sm:p-5">
+        <section className="shumi-enter shumi-enter-delay-2 overflow-hidden rounded-3xl border border-[oklch(0.72_0.12_185_/0.25)] bg-gradient-to-br from-[oklch(0.22_0.05_200)] to-[oklch(0.15_0.03_210)] p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[oklch(0.82_0.08_185)]">
-              <Compass className="cove-pulse size-4" />
+              <Compass className="shumi-pulse size-4" />
               <h2 className="text-sm font-medium">A gentle pick</h2>
             </div>
             <Button asChild size="sm" variant="ghost" className="text-white/60">
@@ -121,7 +121,7 @@ function DashboardInner() {
         </section>
       )}
 
-      <div className="cove-enter cove-enter-delay-3 space-y-8">
+      <div className="shumi-enter shumi-enter-delay-3 space-y-8">
         <ActivityRail
           title="Active now"
           activities={active}

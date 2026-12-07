@@ -1,7 +1,7 @@
-import type { CoveData } from "./types";
+import type { ShumiData } from "./types";
 
 /** Seed library reflecting the user's real starting point (as of Dec 2026). */
-export const SEED_DATA: CoveData = {
+export const SEED_DATA: ShumiData = {
   version: 1,
   settings: {
     softLimits: {

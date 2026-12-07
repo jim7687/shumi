@@ -6,7 +6,7 @@ import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { LogTouchButton } from "@/components/log-touch";
 import { ClientOnly } from "@/components/client-only";
-import { useCoveStore } from "@/lib/store";
+import { useShumiStore } from "@/lib/store";
 import { suggestWhatNext } from "@/lib/recommend";
 import { TIME_BUDGETS, type TimeBudget } from "@/lib/types";
 import { progressSummary } from "@/lib/format";
@@ -23,8 +23,8 @@ export default function WhatNextPage() {
 }
 
 function WhatNextInner() {
-  const hydrated = useCoveStore((s) => s.hydrated);
-  const activities = useCoveStore((s) => s.activities);
+  const hydrated = useShumiStore((s) => s.hydrated);
+  const activities = useShumiStore((s) => s.activities);
   const [budget, setBudget] = useState<TimeBudget>("medium");
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [now, setNow] = useState(0);
@@ -49,7 +49,7 @@ function WhatNextInner() {
           What should I do?
         </h1>
         <p className="mt-1 max-w-lg text-sm text-white/50">
-          Tell Cove how much time you have. You’ll get a few options — not a
+          Tell shumi how much time you have. You’ll get a few options — not a
           lecture about finishing things.
         </p>
       </header>
@@ -79,7 +79,7 @@ function WhatNextInner() {
         {suggestions.map((s, i) => (
           <div
             key={s.activity.id}
-            className="cove-enter rounded-3xl border border-white/8 bg-white/[0.03] p-4"
+            className="shumi-enter rounded-3xl border border-white/8 bg-white/[0.03] p-4"
             style={{ animationDelay: `${i * 0.05}s` }}
           >
             <div className="flex gap-4">

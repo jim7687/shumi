@@ -6,13 +6,27 @@ import { SEED_DATA } from "./seed";
 import { createId, defaultProgressForCategory } from "./format";
 import type {
   Activity,
-  CoveData,
-  CoveSettings,
+  ShumiData,
+  ShumiSettings,
   InterestLevel,
   Progress,
   SessionLog,
   Status,
 } from "./types";
+
+// Migrate older Cove local saves before Zustand hydrate
+if (typeof window !== "undefined") {
+  try {
+    const legacy = window.localStorage.getItem("cove-hobby-data");
+    const current = window.localStorage.getItem("shumi-hobby-data");
+    if (legacy && !current) {
+      window.localStorage.setItem("shumi-hobby-data", legacy);
+      window.localStorage.removeItem("cove-hobby-data");
+    }
+  } catch {
+    // ignore
+  }
+}
 
 type NewActivityInput = {
   title: string;
@@ -29,11 +43,11 @@ type NewActivityInput = {
   notes?: string;
 };
 
-type CoveStore = {
+type ShumiStore = {
   hydrated: boolean;
   activities: Activity[];
   sessions: SessionLog[];
-  settings: CoveSettings;
+  settings: ShumiSettings;
   setHydrated: (v: boolean) => void;
   addActivity: (input: NewActivityInput) => Activity;
   updateActivity: (id: string, patch: Partial<Activity>) => void;
@@ -47,10 +61,10 @@ type CoveStore = {
     note?: string;
     progressPatch?: Partial<Progress> & { kind?: Progress["kind"] };
   }) => void;
-  updateSettings: (patch: Partial<CoveSettings>) => void;
+  updateSettings: (patch: Partial<ShumiSettings>) => void;
   addCustomCategory: (label: string) => string;
-  exportData: () => CoveData;
-  importData: (data: CoveData) => void;
+  exportData: () => ShumiData;
+  importData: (data: ShumiData) => void;
   resetToSeed: () => void;
   activeCount: () => number;
 };
@@ -66,7 +80,7 @@ function applyProgressPatch(
   return { ...current, ...patch } as Progress;
 }
 
-export const useCoveStore = create<CoveStore>()(
+export const useShumiStore = create<ShumiStore>()(
   persist(
     (set, get) => ({
       hydrated: false,
@@ -231,7 +245,7 @@ export const useCoveStore = create<CoveStore>()(
 
       importData: (data) => {
         if (!data || data.version !== 1 || !Array.isArray(data.activities)) {
-          throw new Error("Invalid Cove backup file");
+          throw new Error("Invalid shumi backup file");
         }
         set({
           activities: data.activities,
@@ -252,7 +266,7 @@ export const useCoveStore = create<CoveStore>()(
         get().activities.filter((a) => a.status === "active").length,
     }),
     {
-      name: "cove-hobby-data",
+      name: "shumi-hobby-data",
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);
       },

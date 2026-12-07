@@ -24,9 +24,9 @@ export function BottomNav() {
       <div className="mx-auto flex max-w-lg items-stretch justify-around px-1 pt-1 md:max-w-none md:flex-col md:gap-1 md:px-3 md:pt-8">
         <div className="mb-6 hidden px-3 md:block">
           <p className="font-[family-name:var(--font-display)] text-2xl tracking-tight text-[oklch(0.92_0.03_185)]">
-            Cove
+            shumi
           </p>
-          <p className="text-xs text-white/45">Your hobby harbor</p>
+          <p className="text-xs text-white/45">your hobbies, gently</p>
         </div>
         {items.map(({ href, label, icon: Icon }) => {
           const active =

@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Cove — hobby harbor",
-    short_name: "Cove",
+    name: "shumi",
+    short_name: "shumi",
     description:
       "Personal hobby & entertainment library. Calm overview, gentle next picks, no guilt.",
     start_url: "/",

@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { useCoveStore } from "@/lib/store";
+import { useShumiStore } from "@/lib/store";
 import {
   categoryLabel,
   formatMinutes,
@@ -38,17 +38,17 @@ export function ActivityDetail({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const hydrated = useCoveStore((s) => s.hydrated);
-  const activity = useCoveStore((s) => s.activities.find((a) => a.id === id));
-  const allSessions = useCoveStore((s) => s.sessions);
+  const hydrated = useShumiStore((s) => s.hydrated);
+  const activity = useShumiStore((s) => s.activities.find((a) => a.id === id));
+  const allSessions = useShumiStore((s) => s.sessions);
   const sessions = useMemo(
     () => allSessions.filter((ses) => ses.activityId === id),
     [allSessions, id],
   );
-  const customCategories = useCoveStore((s) => s.settings.customCategories);
-  const updateActivity = useCoveStore((s) => s.updateActivity);
-  const setStatus = useCoveStore((s) => s.setStatus);
-  const deleteActivity = useCoveStore((s) => s.deleteActivity);
+  const customCategories = useShumiStore((s) => s.settings.customCategories);
+  const updateActivity = useShumiStore((s) => s.updateActivity);
+  const setStatus = useShumiStore((s) => s.setStatus);
+  const deleteActivity = useShumiStore((s) => s.deleteActivity);
   const soft = useSoftActivate();
   const [editing, setEditing] = useState(false);
 
@@ -93,7 +93,7 @@ export function ActivityDetail({
           size="sm"
           className="text-white/40 hover:text-red-300"
           onClick={() => {
-            if (confirm(`Remove “${activity.title}” from Cove?`)) {
+            if (confirm(`Remove “${activity.title}” from shumi?`)) {
               deleteActivity(activity.id);
               toast.message("Removed");
               router.push("/library");

@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useCoveStore } from "@/lib/store";
+import { useShumiStore } from "@/lib/store";
 import type { Activity, InterestLevel } from "@/lib/types";
 import { INTEREST_LABELS } from "@/lib/types";
 
@@ -52,7 +52,7 @@ function LogTouchForm({
   activity: Activity;
   onDone: () => void;
 }) {
-  const logSession = useCoveStore((s) => s.logSession);
+  const logSession = useShumiStore((s) => s.logSession);
   const [minutes, setMinutes] = useState(
     activity.estimatedSessionMinutes?.toString() ?? "",
   );

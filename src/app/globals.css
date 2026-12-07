@@ -96,7 +96,7 @@
   }
 }
 
-@keyframes cove-fade-up {
+@keyframes shumi-fade-up {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -107,7 +107,7 @@
   }
 }
 
-@keyframes cove-soft-pulse {
+@keyframes shumi-soft-pulse {
   0%,
   100% {
     opacity: 0.55;
@@ -117,20 +117,20 @@
   }
 }
 
-.cove-enter {
-  animation: cove-fade-up 0.45s ease-out both;
+.shumi-enter {
+  animation: shumi-fade-up 0.45s ease-out both;
 }
 
-.cove-enter-delay-1 {
+.shumi-enter-delay-1 {
   animation-delay: 0.06s;
 }
-.cove-enter-delay-2 {
+.shumi-enter-delay-2 {
   animation-delay: 0.12s;
 }
-.cove-enter-delay-3 {
+.shumi-enter-delay-3 {
   animation-delay: 0.18s;
 }
 
-.cove-pulse {
-  animation: cove-soft-pulse 3.2s ease-in-out infinite;
+.shumi-pulse {
+  animation: shumi-soft-pulse 3.2s ease-in-out infinite;
 }

@@ -6,7 +6,7 @@ import { QuickAddButton } from "@/components/quick-add";
 import { ClientOnly } from "@/components/client-only";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useCoveStore } from "@/lib/store";
+import { useShumiStore } from "@/lib/store";
 import {
   BUILTIN_CATEGORIES,
   CATEGORY_LABELS,
@@ -29,9 +29,9 @@ export default function LibraryPage() {
 }
 
 function LibraryInner() {
-  const hydrated = useCoveStore((s) => s.hydrated);
-  const activities = useCoveStore((s) => s.activities);
-  const customCategories = useCoveStore((s) => s.settings.customCategories);
+  const hydrated = useShumiStore((s) => s.hydrated);
+  const activities = useShumiStore((s) => s.activities);
+  const customCategories = useShumiStore((s) => s.settings.customCategories);
 
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<Status | "all">("all");

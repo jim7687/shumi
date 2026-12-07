@@ -100,16 +100,16 @@ export type SoftLimits = {
   warnOnNewWhileActive: boolean;
 };
 
-export type CoveSettings = {
+export type ShumiSettings = {
   softLimits: SoftLimits;
   customCategories: { id: string; label: string }[];
 };
 
-export type CoveData = {
+export type ShumiData = {
   version: 1;
   activities: Activity[];
   sessions: SessionLog[];
-  settings: CoveSettings;
+  settings: ShumiSettings;
 };
 
 export const STATUS_LABELS: Record<Status, string> = {

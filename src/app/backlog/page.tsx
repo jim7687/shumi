@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ActivityCard } from "@/components/activity-card";
 import { Button } from "@/components/ui/button";
 import { ClientOnly } from "@/components/client-only";
-import { useCoveStore } from "@/lib/store";
+import { useShumiStore } from "@/lib/store";
 import { useSoftActivate } from "@/components/soft-activate";
 import { toast } from "sonner";
 import type { Status } from "@/lib/types";
@@ -22,9 +22,9 @@ export default function BacklogPage() {
 }
 
 function BacklogInner() {
-  const hydrated = useCoveStore((s) => s.hydrated);
-  const activities = useCoveStore((s) => s.activities);
-  const setStatus = useCoveStore((s) => s.setStatus);
+  const hydrated = useShumiStore((s) => s.hydrated);
+  const activities = useShumiStore((s) => s.activities);
+  const setStatus = useShumiStore((s) => s.setStatus);
   const [sort, setSort] = useState<"idle" | "time" | "interest">("idle");
   const [reviewId, setReviewId] = useState<string | null>(null);
   const soft = useSoftActivate();

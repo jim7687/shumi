@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useCoveStore } from "@/lib/store";
+import { useShumiStore } from "@/lib/store";
 import { Cover } from "./cover";
 import { toast } from "sonner";
 
@@ -26,9 +26,9 @@ export function SoftActivateDialog({
   activityId: string | null;
   onClose: () => void;
 }) {
-  const activities = useCoveStore((s) => s.activities);
-  const setStatus = useCoveStore((s) => s.setStatus);
-  const settings = useCoveStore((s) => s.settings);
+  const activities = useShumiStore((s) => s.activities);
+  const setStatus = useShumiStore((s) => s.setStatus);
+  const settings = useShumiStore((s) => s.settings);
   const [pickingPause, setPickingPause] = useState(false);
 
   const target = activities.find((a) => a.id === activityId);
@@ -149,9 +149,9 @@ export function SoftActivateDialog({
 
 export function useSoftActivate() {
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const activeCount = useCoveStore((s) => s.activeCount);
-  const settings = useCoveStore((s) => s.settings);
-  const setStatus = useCoveStore((s) => s.setStatus);
+  const activeCount = useShumiStore((s) => s.activeCount);
+  const settings = useShumiStore((s) => s.settings);
+  const setStatus = useShumiStore((s) => s.setStatus);
 
   function requestActivate(id: string) {
     const cap = settings.softLimits.softActiveCap;

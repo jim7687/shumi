@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Cover } from "./cover";
 import { SoftActivateDialog } from "./soft-activate";
-import { useCoveStore } from "@/lib/store";
+import { useShumiStore } from "@/lib/store";
 import {
   BUILTIN_CATEGORIES,
   CATEGORY_LABELS,
@@ -64,11 +64,11 @@ export function QuickAddButton({
 }
 
 function QuickAddForm({ onDone }: { onDone: () => void }) {
-  const addActivity = useCoveStore((s) => s.addActivity);
-  const setStatus = useCoveStore((s) => s.setStatus);
-  const activeCount = useCoveStore((s) => s.activeCount);
-  const settings = useCoveStore((s) => s.settings);
-  const addCustomCategory = useCoveStore((s) => s.addCustomCategory);
+  const addActivity = useShumiStore((s) => s.addActivity);
+  const setStatus = useShumiStore((s) => s.setStatus);
+  const activeCount = useShumiStore((s) => s.activeCount);
+  const settings = useShumiStore((s) => s.settings);
+  const addCustomCategory = useShumiStore((s) => s.addCustomCategory);
 
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<CategoryId>("anime");

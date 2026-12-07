@@ -10,7 +10,7 @@ import {
   statusLabel,
 } from "@/lib/format";
 import type { Activity } from "@/lib/types";
-import { useCoveStore } from "@/lib/store";
+import { useShumiStore } from "@/lib/store";
 import { cn } from "cn";
 
 export function ActivityCard({
@@ -20,7 +20,7 @@ export function ActivityCard({
   activity: Activity;
   compact?: boolean;
 }) {
-  const customCategories = useCoveStore((s) => s.settings.customCategories);
+  const customCategories = useShumiStore((s) => s.settings.customCategories);
 
   return (
     <Link

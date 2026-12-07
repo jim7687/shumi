@@ -5,16 +5,16 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCoveStore } from "@/lib/store";
-import type { CoveData } from "@/lib/types";
+import { useShumiStore } from "@/lib/store";
+import type { ShumiData } from "@/lib/types";
 
 export default function SettingsPage() {
-  const hydrated = useCoveStore((s) => s.hydrated);
-  const settings = useCoveStore((s) => s.settings);
-  const updateSettings = useCoveStore((s) => s.updateSettings);
-  const exportData = useCoveStore((s) => s.exportData);
-  const importData = useCoveStore((s) => s.importData);
-  const resetToSeed = useCoveStore((s) => s.resetToSeed);
+  const hydrated = useShumiStore((s) => s.hydrated);
+  const settings = useShumiStore((s) => s.settings);
+  const updateSettings = useShumiStore((s) => s.updateSettings);
+  const exportData = useShumiStore((s) => s.exportData);
+  const importData = useShumiStore((s) => s.importData);
+  const resetToSeed = useShumiStore((s) => s.resetToSeed);
   const fileRef = useRef<HTMLInputElement>(null);
 
   if (!hydrated) {
@@ -29,7 +29,7 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `cove-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `shumi-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success("Backup downloaded");
@@ -39,7 +39,7 @@ export default function SettingsPage() {
     if (!file) return;
     try {
       const text = await file.text();
-      const json = JSON.parse(text) as CoveData;
+      const json = JSON.parse(text) as ShumiData;
       importData(json);
       toast.success("Library restored from backup");
     } catch {
@@ -61,7 +61,7 @@ export default function SettingsPage() {
       <section className="space-y-4 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
         <h2 className="font-medium">Soft awareness</h2>
         <p className="text-sm text-white/50">
-          Cove never blocks you. When you activate past this comfort number, it
+          shumi never blocks you. When you activate past this comfort number, it
           just asks if you want to pause something else.
         </p>
         <div className="space-y-1.5">
@@ -134,7 +134,7 @@ export default function SettingsPage() {
       <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
         <h2 className="font-medium">Install on iPhone</h2>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-white/55">
-          <li>Open Cove in Safari.</li>
+          <li>Open shumi in Safari.</li>
           <li>Tap Share → Add to Home Screen.</li>
           <li>Open it from the icon — it runs like an app (PWA).</li>
         </ol>
