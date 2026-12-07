@@ -13,7 +13,7 @@ Hosted on GitHub Pages: [https://jim7687.github.io/shumi/](https://jim7687.githu
 - Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
 - Local-first storage (Zustand + `localStorage`)
 - PWA install flow (home card, iOS howto sheet, update toast)
-- Cover lookup via AniList, Wikipedia/Wikidata, and Steam CDN art (client-side)
+- Cover lookup via Steam catalog, SteamGridDB, AniList, and Wikipedia/Wikidata (client-side)
 - Appearance: Auto / Light / Dark (follows system by default)
 
 ## Run locally
@@ -57,4 +57,4 @@ Data stays in that browser profile. Use **Settings → Export JSON** before swit
 
 ## Note on covers
 
-Lookups use public sources (AniList, Steam, Wikipedia) by category. Steam may be blocked by CORS in some browsers; you can always upload your own cover.
+Game covers come from the Steam catalog and SteamGridDB (via a CORS proxy), with Wikipedia/Wikidata as fallback. Anime uses AniList. You can always upload your own cover.

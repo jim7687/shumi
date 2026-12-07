@@ -1,3 +1,17 @@
+import {
+  mergeGameLookups,
+  searchSteamCatalog,
+  searchSteamGridDb,
+  steamCoverCandidates,
+} from "./game-covers";
+import {
+  estimateAnimeSession,
+  estimateGameSession,
+  estimateGunplaSession,
+  estimateMovieSession,
+  estimateTvSession,
+} from "./session-estimate";
+
 export type LookupResult = {
   id: string;
   title: string;
@@ -9,7 +23,11 @@ export type LookupResult = {
   episodes?: number;
   provider: "anilist" | "wikipedia" | "steam";
   url?: string;
+  /** Typical one-sitting length for Pick time budgets. */
   estimatedSessionMinutes?: number;
+  /** Human hint, e.g. "≈24 min episode" or "Short sessions". */
+  sessionHint?: string;
+  genres?: string[];
 };
 
 type WikiPage = {
@@ -37,6 +55,9 @@ async function searchAniList(
               title { romaji english native }
               description(asHtml: false)
               episodes
+              duration
+              format
+              genres
               coverImage { large }
               siteUrl
             }
@@ -57,6 +78,9 @@ async function searchAniList(
           title: { romaji?: string; english?: string; native?: string };
           description?: string;
           episodes?: number;
+          duration?: number | null;
+          format?: string | null;
+          genres?: string[];
           coverImage?: { large?: string };
           siteUrl?: string;
         }>;
@@ -64,17 +88,37 @@ async function searchAniList(
     };
   };
 
-  return (json.data?.Page?.media ?? []).map((m) => ({
-    id: String(m.id),
-    title: m.title.english || m.title.romaji || m.title.native || "Untitled",
-    subtitle: m.title.romaji && m.title.english ? m.title.romaji : undefined,
-    coverUrl: m.coverImage?.large,
-    description: stripHtml(m.description),
-    episodes: m.episodes ?? undefined,
-    provider: "anilist" as const,
-    url: m.siteUrl,
-    estimatedSessionMinutes: 24,
-  }));
+  return (json.data?.Page?.media ?? []).map((m) => {
+    const isMovie = m.format === "MOVIE";
+    const session = isMovie
+      ? {
+          minutes: m.duration && m.duration > 1 ? m.duration : 120,
+          label:
+            m.duration && m.duration > 1
+              ? `≈${m.duration} min runtime`
+              : "≈120 min runtime",
+        }
+      : estimateAnimeSession(m.duration ?? undefined);
+    const bits = [
+      m.title.romaji && m.title.english ? m.title.romaji : undefined,
+      session.label,
+      m.episodes ? `${m.episodes} eps` : undefined,
+    ].filter(Boolean);
+
+    return {
+      id: String(m.id),
+      title: m.title.english || m.title.romaji || m.title.native || "Untitled",
+      subtitle: bits.join(" · ") || undefined,
+      coverUrl: m.coverImage?.large,
+      description: stripHtml(m.description),
+      episodes: m.episodes ?? undefined,
+      provider: "anilist" as const,
+      url: m.siteUrl,
+      estimatedSessionMinutes: session.minutes,
+      sessionHint: session.label,
+      genres: m.genres,
+    };
+  });
 }
 
 async function searchWikipediaPages(query: string): Promise<WikiPage[]> {
@@ -153,9 +197,21 @@ async function fetchWikiSummary(title: string): Promise<{
 type WikiDataHints = {
   steam?: string;
   imageUrl?: string;
+  durationMinutes?: number;
+  genreLabels?: string[];
 };
 
-/** Steam AppID (P1733) + image (P18) from Wikidata — one batch, CORS-friendly. */
+type WikiClaimValue = {
+  mainsnak?: {
+    datavalue?: {
+      value?:
+        | string
+        | { id?: string; amount?: string; unit?: string };
+    };
+  };
+};
+
+/** Steam AppID, image, runtime, and genres from Wikidata — CORS-friendly. */
 async function fetchWikiDataHints(
   qids: string[],
 ): Promise<Record<string, WikiDataHints>> {
@@ -181,44 +237,92 @@ async function fetchWikiDataHints(
       string,
       {
         claims?: {
-          P1733?: Array<{
-            mainsnak?: { datavalue?: { value?: string } };
-          }>;
-          P18?: Array<{
-            mainsnak?: { datavalue?: { value?: string } };
-          }>;
+          P1733?: WikiClaimValue[];
+          P18?: WikiClaimValue[];
+          P2047?: WikiClaimValue[];
+          P136?: WikiClaimValue[];
         };
       }
     >;
   };
 
   const out: Record<string, WikiDataHints> = {};
+  const genreIds: string[] = [];
+
   for (const [qid, entity] of Object.entries(json.entities ?? {})) {
-    const steam = entity.claims?.P1733?.[0]?.mainsnak?.datavalue?.value;
-    const file = entity.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+    const steamRaw = entity.claims?.P1733?.[0]?.mainsnak?.datavalue?.value;
+    const steam = typeof steamRaw === "string" ? steamRaw : undefined;
+    const fileRaw = entity.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+    const file = typeof fileRaw === "string" ? fileRaw : undefined;
+    const durationRaw = entity.claims?.P2047?.[0]?.mainsnak?.datavalue?.value;
+    const genres = (entity.claims?.P136 ?? [])
+      .map((c) => {
+        const v = c.mainsnak?.datavalue?.value;
+        return v && typeof v === "object" ? v.id : undefined;
+      })
+      .filter((id): id is string => Boolean(id));
+    genreIds.push(...genres);
     out[qid] = {
       steam,
       imageUrl: file
         ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=600`
         : undefined,
+      durationMinutes: parseWikiDurationMinutes(durationRaw),
+      genreLabels: genres,
     };
+  }
+
+  const labels = await fetchWikiEntityLabels(genreIds);
+  for (const hint of Object.values(out)) {
+    hint.genreLabels = (hint.genreLabels ?? [])
+      .map((id) => labels[id] || id)
+      .filter(Boolean);
   }
   return out;
 }
 
-function steamCoverCandidates(appId: string): string[] {
-  const bases = [
-    `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}`,
-    `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}`,
-  ];
-  const files = ["library_600x900.jpg", "library_600x900_2x.jpg", "header.jpg"];
-  const urls: string[] = [];
-  for (const file of files) {
-    for (const base of bases) {
-      urls.push(`${base}/${file}`);
-    }
+async function fetchWikiEntityLabels(
+  ids: string[],
+): Promise<Record<string, string>> {
+  const unique = [...new Set(ids.filter(Boolean))].slice(0, 40);
+  if (unique.length === 0) return {};
+  const url = new URL("https://www.wikidata.org/w/api.php");
+  url.searchParams.set("action", "wbgetentities");
+  url.searchParams.set("ids", unique.join("|"));
+  url.searchParams.set("props", "labels");
+  url.searchParams.set("languages", "en");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("origin", "*");
+  const res = await fetch(url.toString(), {
+    headers: {
+      "Api-User-Agent": "ShumiHobbyApp/1.0 (hobby manager; cover lookup)",
+    },
+  });
+  if (!res.ok) return {};
+  const json = (await res.json()) as {
+    entities?: Record<string, { labels?: { en?: { value?: string } } }>;
+  };
+  const out: Record<string, string> = {};
+  for (const [id, entity] of Object.entries(json.entities ?? {})) {
+    const label = entity.labels?.en?.value;
+    if (label) out[id] = label;
   }
-  return urls;
+  return out;
+}
+
+function parseWikiDurationMinutes(
+  value?: string | { id?: string; amount?: string; unit?: string },
+): number | undefined {
+  if (!value || typeof value === "string") return undefined;
+  const amount = Math.abs(Number(value.amount));
+  if (!Number.isFinite(amount) || amount <= 0) return undefined;
+  const unit = value.unit || "";
+  if (unit.endsWith("/Q7727")) return Math.round(amount); // minute
+  if (unit.endsWith("/Q11574")) return Math.max(1, Math.round(amount / 60)); // second
+  if (unit.endsWith("/Q25235")) return Math.round(amount * 60); // hour
+  // Many film runtimes are stored in minutes with a minute unit; fall back carefully.
+  if (amount >= 5 && amount <= 400) return Math.round(amount);
+  return undefined;
 }
 
 async function mapPool<T, R>(
@@ -288,16 +392,32 @@ async function enrichWikiCovers(
       h?.imageUrl,
     ]).filter((u) => u !== coverUrl);
 
+    const title = cleanGameTitle(summary.title || p.title);
+    const description = stripHtml(summary.extract) || p.description;
+    const session = opts?.preferGames
+      ? estimateGameSession({
+          title,
+          description,
+          genres: h?.genreLabels,
+        })
+      : opts?.query && /\b(film|movie)\b/i.test(p.description || "")
+        ? estimateMovieSession(h?.durationMinutes)
+        : undefined;
+
     return {
       id: String(p.pageid),
-      title: cleanGameTitle(summary.title || p.title),
-      subtitle: summary.description || p.description,
+      title,
+      subtitle: [summary.description || p.description, session?.label]
+        .filter(Boolean)
+        .join(" · ") || undefined,
       coverUrl,
       coverFallbacks: coverFallbacks.length ? coverFallbacks : undefined,
-      description: stripHtml(summary.extract) || p.description,
+      description,
       provider: steamId ? ("steam" as const) : ("wikipedia" as const),
       url: summary.url || p.fullurl,
-      estimatedSessionMinutes: opts?.preferGames ? 60 : undefined,
+      estimatedSessionMinutes: session?.minutes,
+      sessionHint: session?.label,
+      genres: h?.genreLabels,
     };
   });
 }
@@ -386,46 +506,47 @@ function cleanWikiUrl(url?: string) {
 }
 
 async function searchVideoGames(query: string): Promise<LookupResult[]> {
-  // One search first to stay under Wikimedia rate limits; widen only if needed.
-  let pages = await searchWikipediaPages(query);
+  // Steam + SteamGridDB (via CORS proxy) first — much better cover coverage
+  // than Wikipedia alone, especially for console exclusives.
+  const [steam, sgdb, wikiPages] = await Promise.allSettled([
+    searchSteamCatalog(query),
+    searchSteamGridDb(query),
+    searchWikipediaPages(query),
+  ]);
+
+  let pages =
+    wikiPages.status === "fulfilled" ? wikiPages.value : ([] as WikiPage[]);
   const strongHits = pages.filter(
     (p) => titleMatchScore(query, p.title) >= 70 || gameyDescription(p),
   );
   if (strongHits.length < 3) {
-    const more = await searchWikipediaPages(`${query} video game`);
-    const merged = new Map<number, WikiPage>();
-    for (const page of [...pages, ...more]) {
-      if (!merged.has(page.pageid)) merged.set(page.pageid, page);
+    try {
+      const more = await searchWikipediaPages(`${query} video game`);
+      const merged = new Map<number, WikiPage>();
+      for (const page of [...pages, ...more]) {
+        if (!merged.has(page.pageid)) merged.set(page.pageid, page);
+      }
+      pages = [...merged.values()];
+    } catch {
+      // keep what we have
     }
-    pages = [...merged.values()];
   }
 
-  if (pages.length === 0) return [];
+  const wikiResults =
+    pages.length > 0
+      ? await enrichWikiCovers(pages, { preferGames: true, query })
+      : [];
 
-  const results = await enrichWikiCovers(pages, {
-    preferGames: true,
-    query,
+  const filteredWiki = wikiResults.filter((r) => {
+    const sub = (r.subtitle || "").toLowerCase();
+    return !/\b(soundtrack|character|film|album|community|award)\b/.test(sub);
   });
 
-  return results
-    .filter((r) => {
-      const sub = (r.subtitle || "").toLowerCase();
-      if (/\b(soundtrack|character|film|album|community|award)\b/.test(sub)) {
-        return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      const byTitle =
-        titleMatchScore(query, b.title) - titleMatchScore(query, a.title);
-      if (byTitle) return byTitle;
-      const aGame = /\bvideo game\b/i.test(a.subtitle || "") ? 1 : 0;
-      const bGame = /\bvideo game\b/i.test(b.subtitle || "") ? 1 : 0;
-      const aCover = a.coverUrl ? 1 : 0;
-      const bCover = b.coverUrl ? 1 : 0;
-      return bGame - aGame || bCover - aCover;
-    })
-    .slice(0, 10);
+  return mergeGameLookups(query, [
+    steam.status === "fulfilled" ? steam.value : [],
+    sgdb.status === "fulfilled" ? sgdb.value : [],
+    filteredWiki,
+  ]);
 }
 
 function gameyDescription(page: WikiPage): boolean {
@@ -449,7 +570,14 @@ export async function lookupMedia(
       const more = await searchWikipedia(`${q} television`);
       results = dedupeByTitle([...results, ...more]);
     }
-    return results.slice(0, 10);
+    return results.slice(0, 10).map((r) => {
+      const session = estimateTvSession({ description: r.description });
+      return {
+        ...r,
+        estimatedSessionMinutes: r.estimatedSessionMinutes ?? session.minutes,
+        sessionHint: r.sessionHint ?? session.label,
+      };
+    });
   }
   if (category === "movies") {
     let results = await searchWikipedia(`${q} film`);
@@ -457,10 +585,14 @@ export async function lookupMedia(
       const more = await searchWikipedia(`${q} movie`);
       results = dedupeByTitle([...results, ...more]);
     }
-    return results.slice(0, 10).map((r) => ({
-      ...r,
-      estimatedSessionMinutes: r.estimatedSessionMinutes ?? 120,
-    }));
+    return results.slice(0, 10).map((r) => {
+      const session = estimateMovieSession(r.estimatedSessionMinutes);
+      return {
+        ...r,
+        estimatedSessionMinutes: r.estimatedSessionMinutes ?? session.minutes,
+        sessionHint: r.sessionHint ?? session.label,
+      };
+    });
   }
   if (category === "video-games") {
     return searchVideoGames(q);
@@ -471,7 +603,12 @@ export async function lookupMedia(
       const more = await searchWikipedia(q);
       results = dedupeByTitle([...results, ...more]).slice(0, 10);
     }
-    return results;
+    const session = estimateGunplaSession();
+    return results.map((r) => ({
+      ...r,
+      estimatedSessionMinutes: r.estimatedSessionMinutes ?? session.minutes,
+      sessionHint: r.sessionHint ?? session.label,
+    }));
   }
 
   const [wiki, anime] = await Promise.allSettled([
