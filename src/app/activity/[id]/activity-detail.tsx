@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
@@ -40,8 +40,10 @@ export function ActivityDetail({
   const router = useRouter();
   const hydrated = useCoveStore((s) => s.hydrated);
   const activity = useCoveStore((s) => s.activities.find((a) => a.id === id));
-  const sessions = useCoveStore((s) =>
-    s.sessions.filter((ses) => ses.activityId === id),
+  const allSessions = useCoveStore((s) => s.sessions);
+  const sessions = useMemo(
+    () => allSessions.filter((ses) => ses.activityId === id),
+    [allSessions, id],
   );
   const customCategories = useCoveStore((s) => s.settings.customCategories);
   const updateActivity = useCoveStore((s) => s.updateActivity);
