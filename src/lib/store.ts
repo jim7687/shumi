@@ -245,6 +245,8 @@ export const useShumiStore = create<ShumiStore>()(
               ...(incoming.softLimits ?? {}),
             },
             theme: incoming.theme ?? EMPTY_DATA.settings.theme,
+            accentColor:
+              incoming.accentColor ?? EMPTY_DATA.settings.accentColor,
           },
         });
       },
@@ -258,6 +260,7 @@ export const useShumiStore = create<ShumiStore>()(
             softLimits: s.settings.softLimits,
             customCategories: [],
             theme: s.settings.theme ?? "auto",
+            accentColor: s.settings.accentColor ?? "#39C5BB",
           },
         }));
       },

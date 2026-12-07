@@ -110,6 +110,8 @@ export type ShumiSettings = {
   onboardingCompleted?: boolean;
   /** Appearance: follow system by default. */
   theme?: ThemePreference;
+  /** Brand / accent hex, e.g. #39C5BB. */
+  accentColor?: string;
 };
 
 export type ShumiData = {

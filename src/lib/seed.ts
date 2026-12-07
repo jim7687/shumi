@@ -11,6 +11,7 @@ export const EMPTY_DATA: ShumiData = {
     customCategories: [],
     onboardingCompleted: false,
     theme: "auto",
+    accentColor: "#39C5BB",
   },
   sessions: [],
   activities: [],

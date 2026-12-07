@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Monitor, Moon, RotateCcw, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CheckUpdateButton } from "@/components/update-banner";
 import { InstallSettings } from "@/components/install-prompt";
+import {
+  ACCENT_PRESETS,
+  DEFAULT_ACCENT,
+  isValidAccent,
+  normalizeAccent,
+} from "@/lib/accent";
 import { useShumiStore } from "@/lib/store";
 import type { ShumiData, ThemePreference } from "@/lib/types";
 
@@ -30,6 +36,18 @@ export function SettingsView() {
   const clearLibrary = useShumiStore((s) => s.clearLibrary);
   const fileRef = useRef<HTMLInputElement>(null);
   const theme = settings.theme ?? "auto";
+  const accent = normalizeAccent(settings.accentColor);
+  const [hexDraft, setHexDraft] = useState(accent);
+
+  useEffect(() => {
+    setHexDraft(accent);
+  }, [accent]);
+
+  function setAccent(next: string) {
+    const normalized = normalizeAccent(next);
+    setHexDraft(normalized);
+    updateSettings({ accentColor: normalized });
+  }
 
   function downloadBackup() {
     const data = exportData();
@@ -98,6 +116,83 @@ export function SettingsView() {
               </button>
             );
           })}
+        </div>
+
+        <div className="space-y-3 border-t border-border/70 pt-4">
+          <div>
+            <h3 className="text-sm font-medium">Accent color</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Used for buttons, highlights, and brand accents. Default is{" "}
+              {DEFAULT_ACCENT}.
+            </p>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Accent presets"
+            className="flex flex-wrap gap-2"
+          >
+            {ACCENT_PRESETS.map(({ hex, label }) => {
+              const selected = accent.toUpperCase() === hex.toUpperCase();
+              return (
+                <button
+                  key={hex}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  title={label}
+                  onClick={() => setAccent(hex)}
+                  className={cn(
+                    "size-8 rounded-full border-2 transition",
+                    selected
+                      ? "border-foreground scale-105"
+                      : "border-transparent ring-1 ring-border hover:scale-105",
+                  )}
+                  style={{ backgroundColor: hex }}
+                >
+                  <span className="sr-only">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border">
+              <span className="sr-only">Pick accent color</span>
+              <input
+                type="color"
+                value={accent}
+                onChange={(e) => setAccent(e.target.value)}
+                className="absolute inset-0 size-[150%] -translate-x-1/4 -translate-y-1/4 cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
+            <Input
+              value={hexDraft}
+              onChange={(e) => {
+                const next = e.target.value;
+                setHexDraft(next);
+                if (isValidAccent(next)) setAccent(next);
+              }}
+              onBlur={() => {
+                if (!isValidAccent(hexDraft)) setHexDraft(accent);
+              }}
+              spellCheck={false}
+              className="max-w-[9.5rem] font-mono text-sm uppercase"
+              aria-label="Accent hex color"
+            />
+            {accent.toUpperCase() !== DEFAULT_ACCENT && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 text-muted-foreground"
+                onClick={() => setAccent(DEFAULT_ACCENT)}
+              >
+                <RotateCcw className="size-3.5" />
+                Reset
+              </Button>
+            )}
+          </div>
         </div>
       </SettingsBlock>
 

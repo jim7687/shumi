@@ -2,6 +2,7 @@
 
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import { useEffect } from "react";
+import { applyAccentColor, DEFAULT_ACCENT } from "@/lib/accent";
 import { useShumiStore } from "@/lib/store";
 import type { ThemePreference } from "@/lib/types";
 
@@ -40,6 +41,7 @@ function syncThemeColor(preference: ThemePreference | undefined) {
 function ThemeBridge() {
   const { setTheme, resolvedTheme } = useTheme();
   const theme = useShumiStore((s) => s.settings.theme);
+  const accentColor = useShumiStore((s) => s.settings.accentColor);
   const hydrated = useShumiStore((s) => s.hydrated);
 
   useEffect(() => {
@@ -51,6 +53,10 @@ function ThemeBridge() {
     if (!hydrated) return;
     syncThemeColor(theme);
   }, [hydrated, theme, resolvedTheme]);
+
+  useEffect(() => {
+    applyAccentColor(accentColor ?? DEFAULT_ACCENT);
+  }, [accentColor, hydrated, resolvedTheme]);
 
   return null;
 }
