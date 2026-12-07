@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "cn";
-import { Clapperboard, Gamepad2, Package, Wrench } from "lucide-react";
+import { Clapperboard, Film, Gamepad2, Package, Tv, Wrench } from "lucide-react";
 import type { CategoryId } from "@/lib/types";
 
 function CategoryIcon({
@@ -14,6 +14,8 @@ function CategoryIcon({
 }) {
   const props = { className, strokeWidth: 1.5 as const };
   if (category === "anime") return <Clapperboard {...props} />;
+  if (category === "tv-shows") return <Tv {...props} />;
+  if (category === "movies") return <Film {...props} />;
   if (category === "video-games") return <Gamepad2 {...props} />;
   if (category === "gunpla") return <Wrench {...props} />;
   return <Package {...props} />;

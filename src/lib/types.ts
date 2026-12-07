@@ -1,5 +1,7 @@
 export const BUILTIN_CATEGORIES = [
   "anime",
+  "tv-shows",
+  "movies",
   "video-games",
   "gunpla",
   "other",
@@ -132,6 +134,8 @@ export const STATUS_LABELS: Record<Status, string> = {
 
 export const CATEGORY_LABELS: Record<BuiltinCategory, string> = {
   anime: "Anime",
+  "tv-shows": "TV shows",
+  movies: "Movies",
   "video-games": "Video games",
   gunpla: "Gunpla",
   other: "Other",

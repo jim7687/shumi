@@ -171,6 +171,25 @@ export async function lookupMedia(
   if (category === "anime") {
     return searchAniList(q, "ANIME");
   }
+  if (category === "tv-shows") {
+    let results = await searchWikipedia(`${q} TV series`);
+    if (results.length < 3) {
+      const more = await searchWikipedia(`${q} television`);
+      results = [...results, ...more];
+    }
+    return results.slice(0, 10);
+  }
+  if (category === "movies") {
+    let results = await searchWikipedia(`${q} film`);
+    if (results.length < 3) {
+      const more = await searchWikipedia(`${q} movie`);
+      results = [...results, ...more];
+    }
+    return results.slice(0, 10).map((r) => ({
+      ...r,
+      estimatedSessionMinutes: r.estimatedSessionMinutes ?? 120,
+    }));
+  }
   if (category === "video-games") {
     const [steam, wiki] = await Promise.allSettled([
       searchSteam(q),

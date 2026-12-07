@@ -154,7 +154,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
     }
 
     const progress =
-      category === "anime"
+      category === "anime" || category === "tv-shows"
         ? {
             kind: "anime" as const,
             currentEpisode: 0,
@@ -164,7 +164,13 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
           ? { kind: "game" as const, hoursPlayed: 0 }
           : category === "gunpla"
             ? { kind: "gunpla" as const, stage: "wishlist" as const }
-            : { kind: "custom" as const, current: 0 };
+            : category === "movies"
+              ? {
+                  kind: "custom" as const,
+                  percentComplete: 0,
+                  label: "Watched",
+                }
+              : { kind: "custom" as const, current: 0 };
 
     const activity = addActivity({
       title,

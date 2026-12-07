@@ -89,7 +89,7 @@ function capitalize(s: string) {
 export function defaultProgressForCategory(
   category: CategoryId,
 ): Progress {
-  if (category === "anime") {
+  if (category === "anime" || category === "tv-shows") {
     return { kind: "anime", currentEpisode: 0 };
   }
   if (category === "video-games") {
@@ -98,11 +98,15 @@ export function defaultProgressForCategory(
   if (category === "gunpla") {
     return { kind: "gunpla", stage: "wishlist" };
   }
+  if (category === "movies") {
+    return { kind: "custom", percentComplete: 0, label: "Watched" };
+  }
   return { kind: "custom", current: 0 };
 }
 
 export function estimatedFitMinutes(activity: Activity): number {
   if (activity.estimatedSessionMinutes) return activity.estimatedSessionMinutes;
+  if (activity.category === "movies") return 120;
   if (activity.progress.kind === "anime") return 25;
   if (activity.progress.kind === "game") return 60;
   if (activity.progress.kind === "gunpla") return 45;
