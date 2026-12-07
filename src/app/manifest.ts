@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "shumi",
@@ -8,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Hobby manager — active, on hold, up next, wishlist, session logs.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0f1c22",
-    theme_color: "#0f1c22",
+    background_color: "#1a1b20",
+    theme_color: "#1a1b20",
     orientation: "portrait-primary",
     icons: [
       {

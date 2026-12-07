@@ -58,6 +58,7 @@ export function applyAccentColor(hex: string | undefined | null): string {
 
   const root = document.documentElement;
   const fg = accentForeground(accent);
+  const isDark = root.classList.contains("dark");
 
   root.style.setProperty("--primary", accent);
   root.style.setProperty("--primary-foreground", fg);
@@ -67,15 +68,28 @@ export function applyAccentColor(hex: string | undefined | null): string {
   root.style.setProperty("--sidebar-primary-foreground", fg);
   root.style.setProperty("--sidebar-ring", accent);
   root.style.setProperty("--shumi-brand", accent);
+
+  // Soft surfaces derived from the chosen accent (not a leftover cyan).
   root.style.setProperty(
     "--shumi-wash",
-    `color-mix(in oklab, ${accent} 26%, transparent)`,
+    `color-mix(in oklab, ${accent} ${isDark ? "18%" : "22%"}, transparent)`,
   );
   root.style.setProperty(
     "--accent",
-    `color-mix(in oklab, ${accent} 12%, var(--background))`,
+    `color-mix(in oklab, ${accent} ${isDark ? "16%" : "10%"}, var(--background))`,
   );
-  root.style.setProperty("--accent-foreground", fg);
+  root.style.setProperty(
+    "--accent-foreground",
+    isDark ? "#F7FBFB" : "#0B1A1C",
+  );
+  root.style.setProperty(
+    "--sidebar-accent",
+    `color-mix(in oklab, ${accent} ${isDark ? "16%" : "10%"}, var(--sidebar))`,
+  );
+  root.style.setProperty(
+    "--sidebar-accent-foreground",
+    isDark ? "#F7FBFB" : "#0B1A1C",
+  );
   root.dataset.accent = accent;
 
   return accent;

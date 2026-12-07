@@ -80,11 +80,10 @@ function consumeSpaRedirect(): void {
 }
 
 export function TabsProvider({ children }: { children: ReactNode }) {
-  const initial = readLocation();
-  const [tab, setTab] = useState<TabId>(initial.tab);
-  const [activityId, setActivityId] = useState<string | null>(
-    initial.activityId,
-  );
+  // Always start as home/null so SSR and the first client paint match.
+  // Location is applied in useEffect after mount (and after SPA redirect).
+  const [tab, setTab] = useState<TabId>("home");
+  const [activityId, setActivityId] = useState<string | null>(null);
 
   const syncFromLocation = useCallback(() => {
     const next = readLocation();

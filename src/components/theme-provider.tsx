@@ -7,8 +7,8 @@ import { useShumiStore } from "@/lib/store";
 import type { ThemePreference } from "@/lib/types";
 
 const THEME_COLOR = {
-  light: "#f5f8fa",
-  dark: "#0f1c22",
+  light: "#f6f6f8",
+  dark: "#1a1b20",
 } as const;
 
 function preferenceToNext(
