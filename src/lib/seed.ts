@@ -9,6 +9,7 @@ export const SEED_DATA: ShumiData = {
       warnOnNewWhileActive: true,
     },
     customCategories: [],
+    onboardingCompleted: false,
   },
   sessions: [
     {

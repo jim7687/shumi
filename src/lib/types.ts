@@ -103,6 +103,8 @@ export type SoftLimits = {
 export type ShumiSettings = {
   softLimits: SoftLimits;
   customCategories: { id: string; label: string }[];
+  /** When false/undefined, show the first-run intro once. */
+  onboardingCompleted?: boolean;
 };
 
 export type ShumiData = {

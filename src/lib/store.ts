@@ -255,11 +255,15 @@ export const useShumiStore = create<ShumiStore>()(
       },
 
       resetToSeed: () => {
-        set({
+        set((s) => ({
           activities: SEED_DATA.activities,
           sessions: SEED_DATA.sessions,
-          settings: SEED_DATA.settings,
-        });
+          settings: {
+            ...SEED_DATA.settings,
+            // Keep intro state — resetting demo data shouldn't re-force onboarding
+            onboardingCompleted: s.settings.onboardingCompleted ?? true,
+          },
+        }));
       },
 
       activeCount: () =>

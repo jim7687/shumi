@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { Onboarding } from "@/components/onboarding";
 import { useShumiStore } from "@/lib/store";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
+      <Onboarding />
       <Toaster theme="dark" position="top-center" richColors closeButton />
     </>
   );

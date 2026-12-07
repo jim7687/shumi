@@ -30,6 +30,7 @@ Data stays in that browser profile. Use **More → Export JSON** before switchin
 
 ## What shipped in v1
 
+- Short, skippable first-run onboarding (replay from More)
 - Dashboard overview + gentle “what next” pick
 - Library with filters/sort
 - Activity detail (status, interest, progress, edit/delete)

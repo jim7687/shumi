@@ -145,6 +145,23 @@ export default function SettingsPage() {
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
+        <h2 className="font-medium">Intro</h2>
+        <p className="text-sm text-white/50">
+          Replay the short first-run walkthrough anytime.
+        </p>
+        <Button
+          variant="outline"
+          className="border-white/15"
+          onClick={() => {
+            updateSettings({ onboardingCompleted: false });
+            toast.message("Intro will show next");
+          }}
+        >
+          Replay intro
+        </Button>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
         <h2 className="font-medium text-white/80">Reset demo data</h2>
         <p className="text-sm text-white/45">
           Restores the starter library (Lost Judgment, P3R, Zeta Gundam, etc.).
