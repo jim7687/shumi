@@ -8,6 +8,7 @@ import {
   progressSummary,
   statusLabel,
 } from "@/lib/format";
+import { statusBadgeClass } from "@/lib/status-style";
 import type { Activity } from "@/lib/types";
 import { useShumiStore } from "@/lib/store";
 import { cn } from "cn";
@@ -40,7 +41,12 @@ export function ActivityCard({
       <div className="min-w-0 flex-1 space-y-1 self-center">
         <div className="flex items-start justify-between gap-3">
           <h3 className="truncate font-medium leading-snug">{activity.title}</h3>
-          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+          <span
+            className={cn(
+              "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium",
+              statusBadgeClass(activity.status),
+            )}
+          >
             {statusLabel(activity.status)}
           </span>
         </div>

@@ -39,6 +39,18 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-status-active: var(--status-active);
+  --color-status-active-bg: var(--status-active-bg);
+  --color-status-hold: var(--status-hold);
+  --color-status-hold-bg: var(--status-hold-bg);
+  --color-status-wishlist: var(--status-wishlist);
+  --color-status-wishlist-bg: var(--status-wishlist-bg);
+  --color-status-dropped: var(--status-dropped);
+  --color-status-dropped-bg: var(--status-dropped-bg);
+  --color-status-up-next: var(--status-up-next);
+  --color-status-up-next-bg: var(--status-up-next-bg);
+  --color-status-completed: var(--status-completed);
+  --color-status-completed-bg: var(--status-completed-bg);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -93,6 +105,19 @@
   --shumi-edge: color-mix(in oklab, #39c5bb 22%, oklch(0.975 0.004 260));
   /* Edge fade for overflowing chip rows — matches panel surface; accent-independent. */
   --shumi-h-fade: var(--card);
+  /* Status badges: saturated text on soft tint (WCAG AA for small text). */
+  --status-active: oklch(0.42 0.13 150);
+  --status-active-bg: color-mix(in oklab, var(--status-active) 14%, transparent);
+  --status-hold: oklch(0.48 0.13 85);
+  --status-hold-bg: color-mix(in oklab, var(--status-hold) 16%, transparent);
+  --status-wishlist: oklch(0.45 0.14 295);
+  --status-wishlist-bg: color-mix(in oklab, var(--status-wishlist) 14%, transparent);
+  --status-dropped: oklch(0.48 0.16 25);
+  --status-dropped-bg: color-mix(in oklab, var(--status-dropped) 14%, transparent);
+  --status-up-next: oklch(0.45 0.1 230);
+  --status-up-next-bg: color-mix(in oklab, var(--status-up-next) 14%, transparent);
+  --status-completed: oklch(0.42 0.04 260);
+  --status-completed-bg: color-mix(in oklab, var(--status-completed) 12%, transparent);
 }
 
 .dark {
@@ -137,6 +162,18 @@
   --shumi-wash: color-mix(in oklab, #39c5bb 18%, transparent);
   --shumi-edge: color-mix(in oklab, #39c5bb 18%, oklch(0.17 0.008 260));
   --shumi-h-fade: var(--card);
+  --status-active: oklch(0.84 0.14 150);
+  --status-active-bg: color-mix(in oklab, var(--status-active) 18%, transparent);
+  --status-hold: oklch(0.88 0.13 90);
+  --status-hold-bg: color-mix(in oklab, var(--status-hold) 18%, transparent);
+  --status-wishlist: oklch(0.82 0.12 295);
+  --status-wishlist-bg: color-mix(in oklab, var(--status-wishlist) 18%, transparent);
+  --status-dropped: oklch(0.78 0.14 25);
+  --status-dropped-bg: color-mix(in oklab, var(--status-dropped) 18%, transparent);
+  --status-up-next: oklch(0.8 0.1 230);
+  --status-up-next-bg: color-mix(in oklab, var(--status-up-next) 18%, transparent);
+  --status-completed: oklch(0.78 0.02 260);
+  --status-completed-bg: color-mix(in oklab, var(--status-completed) 16%, transparent);
 }
 
 @layer base {
