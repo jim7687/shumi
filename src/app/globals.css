@@ -105,19 +105,19 @@
   --shumi-edge: color-mix(in oklab, #39c5bb 22%, oklch(0.975 0.004 260));
   /* Edge fade for overflowing chip rows — matches panel surface; accent-independent. */
   --shumi-h-fade: var(--card);
-  /* Status badges: saturated text on soft tint (WCAG AA for small text). */
-  --status-active: oklch(0.42 0.13 150);
-  --status-active-bg: color-mix(in oklab, var(--status-active) 14%, transparent);
-  --status-hold: oklch(0.48 0.13 85);
-  --status-hold-bg: color-mix(in oklab, var(--status-hold) 16%, transparent);
-  --status-wishlist: oklch(0.45 0.14 295);
-  --status-wishlist-bg: color-mix(in oklab, var(--status-wishlist) 14%, transparent);
-  --status-dropped: oklch(0.48 0.16 25);
-  --status-dropped-bg: color-mix(in oklab, var(--status-dropped) 14%, transparent);
-  --status-up-next: oklch(0.45 0.1 230);
-  --status-up-next-bg: color-mix(in oklab, var(--status-up-next) 14%, transparent);
-  --status-completed: oklch(0.42 0.04 260);
-  --status-completed-bg: color-mix(in oklab, var(--status-completed) 12%, transparent);
+  /* Status badges: vivid filled pills, dark ink (AA on small text). */
+  --status-active: oklch(0.28 0.1 150);
+  --status-active-bg: oklch(0.82 0.17 150);
+  --status-hold: oklch(0.32 0.1 75);
+  --status-hold-bg: oklch(0.88 0.16 92);
+  --status-wishlist: oklch(0.98 0.02 300);
+  --status-wishlist-bg: oklch(0.58 0.22 300);
+  --status-dropped: oklch(0.98 0.01 25);
+  --status-dropped-bg: oklch(0.6 0.2 25);
+  --status-up-next: oklch(0.26 0.08 220);
+  --status-up-next-bg: oklch(0.82 0.1 220);
+  --status-completed: oklch(0.3 0.04 180);
+  --status-completed-bg: oklch(0.86 0.06 180);
 }
 
 .dark {
@@ -162,18 +162,19 @@
   --shumi-wash: color-mix(in oklab, #39c5bb 18%, transparent);
   --shumi-edge: color-mix(in oklab, #39c5bb 18%, oklch(0.17 0.008 260));
   --shumi-h-fade: var(--card);
-  --status-active: oklch(0.84 0.14 150);
-  --status-active-bg: color-mix(in oklab, var(--status-active) 18%, transparent);
-  --status-hold: oklch(0.88 0.13 90);
-  --status-hold-bg: color-mix(in oklab, var(--status-hold) 18%, transparent);
-  --status-wishlist: oklch(0.82 0.12 295);
-  --status-wishlist-bg: color-mix(in oklab, var(--status-wishlist) 18%, transparent);
-  --status-dropped: oklch(0.78 0.14 25);
-  --status-dropped-bg: color-mix(in oklab, var(--status-dropped) 18%, transparent);
-  --status-up-next: oklch(0.8 0.1 230);
-  --status-up-next-bg: color-mix(in oklab, var(--status-up-next) 18%, transparent);
-  --status-completed: oklch(0.78 0.02 260);
-  --status-completed-bg: color-mix(in oklab, var(--status-completed) 16%, transparent);
+  /* Electric filled pills on dark — high chroma, clear ink. */
+  --status-active: oklch(0.16 0.05 150);
+  --status-active-bg: oklch(0.72 0.2 150);
+  --status-hold: oklch(0.24 0.08 75);
+  --status-hold-bg: oklch(0.82 0.17 92);
+  --status-wishlist: oklch(0.98 0.02 305);
+  --status-wishlist-bg: oklch(0.62 0.24 305);
+  --status-dropped: oklch(0.98 0.02 25);
+  --status-dropped-bg: oklch(0.62 0.22 25);
+  --status-up-next: oklch(0.16 0.05 220);
+  --status-up-next-bg: oklch(0.72 0.14 220);
+  --status-completed: oklch(0.18 0.03 180);
+  --status-completed-bg: oklch(0.7 0.08 180);
 }
 
 @layer base {
