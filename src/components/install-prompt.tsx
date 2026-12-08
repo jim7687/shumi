@@ -170,7 +170,7 @@ export async function runInstall(
   if (await promptInstall()) toast.success("shumi is installed.");
 }
 
-/** Home card: Install / Not now, Kakitori-style. Shown whenever we are in a browser tab, not the installed app. */
+/** Home card: Install / Not now. Shown in a browser tab, not the installed app. */
 export function InstallCard() {
   const state = useInstallState();
   const hydrated = useShumiStore((s) => s.hydrated);

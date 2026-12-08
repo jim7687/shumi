@@ -48,7 +48,7 @@ function syncThemeColor(preference: ThemePreference | undefined) {
 
 /**
  * iOS 26+ keeps the first edge strip it samples; recreate them after a theme
- * change so the status / home bars pick up the new page colour (Kakitori).
+ * change so the status / home bars pick up the new page colour.
  */
 function refreshEdgeTints(first: boolean) {
   if (first || !isIOS()) return;

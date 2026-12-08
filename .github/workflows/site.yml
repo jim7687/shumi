@@ -1,9 +1,8 @@
-# Tests every change, and puts main on the site (GitHub Pages, source: GitHub Actions).
+# shumi — test every change; publish main to GitHub Pages.
 #
-# - A pull request is tested.
-# - A push to main is tested and, if everything passes, published.
-# - "Run workflow" publishes any commit, tag or branch by hand. That is also the way back: give it the
-#   commit of an older release.
+# - pull_request → check + build
+# - push to main → check + build + Pages deploy
+# - workflow_dispatch → publish any commit / tag / branch (empty = main)
 name: Test and publish
 
 on:

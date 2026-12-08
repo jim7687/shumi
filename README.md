@@ -1,60 +1,61 @@
 # shumi
 
-Hobby manager for tracking what’s active, on hold, up next, and on the wishlist. Pick something that fits the time you have, and log sessions without a timer.
+ADHD-friendly hobby manager. Track what’s active, on hold, up next, or on the wishlist; pick something that fits the time you have; log sessions without a timer.
 
-**shumi** (趣味) means hobby.
+**shumi** (趣味) means hobby. Current app version: **1.0.4**.
 
 ## Live
 
-Hosted on GitHub Pages: [https://jim7687.github.io/shumi/](https://jim7687.github.io/shumi/)
+[https://jim7687.github.io/shumi/](https://jim7687.github.io/shumi/)
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
-- Local-first storage (Zustand + `localStorage`)
-- PWA install flow (home card, iOS howto sheet, update toast)
-- Cover lookup via Steam catalog, SteamGridDB, AniList, and Wikipedia/Wikidata (client-side)
-- Appearance: Auto / Light / Dark (follows system by default)
+- Next.js 16 (App Router) + React 19 + TypeScript
+- Tailwind CSS 4 + shadcn/ui
+- Local-first data (Zustand + `localStorage`)
+- Static export to GitHub Pages (`/shumi` base path)
+- PWA install + service-worker updates
+- Cover lookup: Steam, SteamGridDB, AniList, Wikipedia/Wikidata (browser-side)
 
-## Run locally
+## Commands
 
 ```bash
 npm install
-npm run dev
+npm run dev          # http://localhost:3847
+npm run check        # typecheck + lint
+npm run build:pages  # static export → out/ (same as CI)
 ```
 
-Open [http://localhost:3847](http://localhost:3847).
-
-Static export (same as Pages):
+GitHub Pages build (what CI runs on `main`):
 
 ```bash
-GITHUB_PAGES=true npm run build:pages
+GITHUB_PAGES=true NEXT_PUBLIC_BUILD_ID=local npm run build:pages
 ```
 
-Output lands in `out/` with base path `/shumi`. CI uses the Kakitori-style **Test and publish** workflow (`.github/workflows/site.yml`): PRs run `check` + build; pushes to `main` publish to GitHub Pages.
+## App surface
 
-## Install (PWA)
+| Tab | What it does |
+| --- | --- |
+| **Home** | Overview, stats, rails for Active / Up next / On hold / Wishlist |
+| **Library** | Search, filter by status (including On hold), sort |
+| **Pick** | Suggest something for a time budget |
+| **Settings** | Theme, accent, active-item limit, export/import, PWA update check |
 
-- Home card with **Install** / **Not now** (snoozes for two weeks)
-- On iPhone: Share → Add to Home Screen (export first if you already have data)
-- On Chromium: native install prompt when the browser allows it
-- Update banner with download progress, then Restart / Later
+## Features (current)
 
-Data stays in that browser profile. Use **Settings → Export JSON** before switching devices or installing on iOS.
-
-## Features
-
-- Short, skippable first-run onboarding (replay from Settings)
-- Dashboard overview + “what next” pick
-- Library with filters/sort
-- Activity detail (status, interest, progress, edit/delete)
-- Configurable active-item limit with a confirm dialog
-- Quick add with web cover/details lookup + image upload
+- Skippable first-run onboarding (replay from Settings)
+- Color-coded status badges (Active, On hold, Wishlist, Dropped, …)
+- Add flow: bottom sheet on phone, centered modal on desktop
+- Search fills covers/details; results swap into the same Add shell
+- Soft active-item limit with a confirm dialog
 - Session logging (optional minutes / progress / rating — no timer)
-- Back burner review (resume / hold / wishlist / dropped)
-- Export / import backup
-- Theme: Auto (system), Light, or Dark from Settings
+- Theme: Auto / Light / Dark; custom accent color
+- PWA: install card, iOS Add to Home Screen howto, update banner
 
-## Note on covers
+## Data
 
-Game covers come from the Steam catalog and SteamGridDB (via a CORS proxy), with Wikipedia/Wikidata as fallback. Anime uses AniList. You can always upload your own cover.
+Everything stays in the browser profile. Use **Settings → Export JSON** before switching devices or installing on iOS.
+
+## Covers
+
+Games: Steam catalog + SteamGridDB (CORS proxy), Wikipedia fallback. Anime: AniList. You can always upload your own image.

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+/** Static GitHub Pages export when GITHUB_PAGES=true (base path /shumi). */
 const isGithubPages = process.env.GITHUB_PAGES === "true";
 const basePath = isGithubPages ? "/shumi" : "";
 

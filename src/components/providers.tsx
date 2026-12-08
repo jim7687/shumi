@@ -23,7 +23,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         position="bottom-center"
         richColors
         closeButton
-        // Kakitori: float messages above the tab bar, never under the notch.
+        // Float toasts above the tab bar, never under the notch.
         offset={{ bottom: "1.5rem" }}
         mobileOffset={{
           bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",

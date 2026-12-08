@@ -1,5 +1,5 @@
 /**
- * PWA install + update state, patterned after Kakitori's pwa.ts.
+ * PWA install + update state for the static GitHub Pages build.
  * Install UI works everywhere; service-worker updates run in production builds.
  */
 
@@ -38,7 +38,7 @@ const BUILD_ID =
 
 /** Absolute under the site root, including GitHub Pages `/shumi`.
  * No query string: build id is stamped into sw.js at deploy time so update()
- * sees new bytes (Kakitori). A ?v= pin would keep checking the old URL. */
+ * sees new bytes. A ?v= pin would keep checking the old URL. */
 const WORKER = withBase("/sw.js");
 const WORKER_SCOPE = BASE_PATH ? `${BASE_PATH}/` : "/";
 const INSTALL_LATER_KEY = "shumi-install-later";
