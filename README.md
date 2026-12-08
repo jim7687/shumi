@@ -2,7 +2,7 @@
 
 ADHD-friendly hobby manager. Track what’s active, on hold, up next, or on the wishlist; pick something that fits the time you have; log sessions without a timer.
 
-**shumi** (趣味) means hobby. Current app version: **1.0.4**.
+**shumi** (趣味) means hobby. Current app version: **1.1.0**.
 
 ## Live
 
