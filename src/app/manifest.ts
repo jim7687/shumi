@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "shumi",
     short_name: "shumi",
     description:
-      "Hobby manager — active, on hold, up next, wishlist, session logs.",
+      "Keep track of the hobbies you’re into, put on hold, or want to start, and log the time you spend.",
     start_url: withBase("/"),
     scope: withBase("/"),
     display: "standalone",

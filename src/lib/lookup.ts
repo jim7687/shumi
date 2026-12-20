@@ -509,12 +509,17 @@ function cleanWikiUrl(url?: string) {
 async function searchVideoGames(query: string): Promise<LookupResult[]> {
   // Prefer catalog sources; qualify Wikipedia as "video game" so actors/franchises
   // don't dominate when Steam/SteamGridDB are slow or blocked.
-  const [steam, sgdb, wikiGamePages, wikiPlainPages] = await Promise.allSettled([
+  const settled = await Promise.allSettled([
     searchSteamCatalog(query),
     searchSteamGridDb(query),
     searchWikipediaPages(`${query} video game`),
     searchWikipediaPages(query),
   ]);
+  // Every source failed: that's "couldn't search", not "no such game".
+  if (settled.every((r) => r.status === "rejected")) {
+    throw new LookupUnavailableError();
+  }
+  const [steam, sgdb, wikiGamePages, wikiPlainPages] = settled;
 
   const pages = new Map<number, WikiPage>();
   for (const list of [
@@ -562,9 +567,35 @@ function isLikelyGameWikiPage(page: WikiPage, query: string): boolean {
 }
 
 /** Cover/metadata lookup from the browser (GitHub Pages has no API routes). */
+/** The lookup services couldn't be reached (offline, or a source is down). */
+export class LookupUnavailableError extends Error {
+  constructor() {
+    super("Couldn’t reach the cover search");
+    this.name = "LookupUnavailableError";
+  }
+}
+
 export async function lookupMedia(
   query: string,
   category = "other",
+): Promise<LookupResult[]> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    throw new LookupUnavailableError();
+  }
+  try {
+    return await lookupMediaFrom(query, category);
+  } catch (e) {
+    // fetch() rejects with a TypeError when the network or CORS fails.
+    if (e instanceof TypeError || /\berror \d{3}\b/i.test(String(e))) {
+      throw new LookupUnavailableError();
+    }
+    throw e;
+  }
+}
+
+async function lookupMediaFrom(
+  query: string,
+  category: string,
 ): Promise<LookupResult[]> {
   const q = query.trim();
   if (q.length < 2) throw new Error("Enter at least 2 characters");

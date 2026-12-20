@@ -1,22 +1,23 @@
 "use client";
 
-import { ActivityRail } from "@/components/activity-card";
+import { PageHeader } from "@/components/page-header";
+import { ActivityRail, FeaturedPick, ItemList } from "@/components/activity-card";
 import { QuickAddButton } from "@/components/quick-add";
 import { InstallCard } from "@/components/install-prompt";
-import { useTabs } from "@/components/tabs";
+import { ActivityLink, TabLink } from "@/components/tabs";
 import { useShumiStore } from "@/lib/store";
 import { suggestWhatNext } from "@/lib/recommend";
-import { formatMinutes, formatRelative } from "@/lib/format";
+import { formatRelative } from "@/lib/format";
 import { useNow } from "@/lib/use-now";
-import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
-import { Compass } from "lucide-react";
+import { DatabaseBackup } from "lucide-react";
+import { backupIsDue, downloadBackup } from "@/lib/backup";
+import type { Activity, SessionLog } from "@/lib/types";
 
 export function DashboardView() {
   const activities = useShumiStore((s) => s.activities);
   const sessions = useShumiStore((s) => s.sessions);
   const now = useNow();
-  const { go, openActivity } = useTabs();
 
   const active = activities.filter((a) => a.status === "active");
   const onHold = activities.filter((a) => a.status === "on-hold");
@@ -24,159 +25,233 @@ export function DashboardView() {
   const wishlist = activities.filter((a) => a.status === "wishlist");
   const completed = activities
     .filter((a) => a.status === "completed")
-    .slice(0, 4);
-  const unfinished = activities.filter(
-    (a) =>
-      a.status === "active" ||
-      a.status === "on-hold" ||
-      a.status === "up-next",
-  );
+    .sort((a, b) => completedAt(b).localeCompare(completedAt(a)));
+  const settings = useShumiStore((s) => s.settings);
+  const updateSettings = useShumiStore((s) => s.updateSettings);
+  const showBackupNudge = now ? backupIsDue(activities, settings, now) : false;
+  // Active now and Up next are both on screen around the suggestion, so it
+  // only appears when it points at something they don't already show.
   const suggestion = now
-    ? suggestWhatNext(activities, "medium", 1, now)[0]
+    ? suggestWhatNext(activities, "medium", 5, now, sessions).find(
+        (s) =>
+          s.activity.status !== "active" && s.activity.status !== "up-next",
+      )
     : undefined;
-  const recentSessions = sessions.slice(0, 4);
+  const recent = recentByActivity(sessions, activities, 4);
 
   return (
     <div className="space-y-8">
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-xs tracking-[0.16em] text-[var(--shumi-brand)] lowercase">
-            shumi
-          </p>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight sm:text-4xl">
-            Overview
-          </h1>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">
-            Active items, holds, wishlist, and recent sessions.
-          </p>
-        </div>
-        <QuickAddButton />
-      </header>
+      <PageHeader
+        title={
+          activities.length === 0
+            ? "Welcome to shumi"
+            : active.length === 0
+              ? "Nothing on the go"
+              : `${active.length} on the go`
+        }
+        subtitle={
+          activities.length === 0
+            ? "Nothing in your library yet."
+            : [
+                upNext.length ? `${upNext.length} up next` : null,
+                onHold.length ? `${onHold.length} on hold` : null,
+              ]
+                .filter(Boolean)
+                .join(", ")
+        }
+        action={<QuickAddButton listenForRequests />}
+      />
 
-      <InstallCard />
-
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Active" value={String(active.length)} />
-        <Stat label="On hold" value={String(onHold.length)} />
-        <Stat label="In progress" value={String(unfinished.length)} />
-        <Stat
-          label="Logged time"
-          value={formatMinutes(
-            activities.reduce((n, a) => n + a.totalMinutes, 0),
-          )}
-        />
-      </dl>
+      {showBackupNudge && (
+        <section className="shumi-panel grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <DatabaseBackup className="size-5 shrink-0 text-primary-ink" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Back up your library</p>
+            <p className="text-sm text-muted-foreground">
+              {settings.lastBackupAt
+                ? `Last backup ${formatRelative(settings.lastBackupAt)}.`
+                : "It only lives in this browser so far."}
+            </p>
+          </div>
+          <div className="col-span-2 flex gap-2 pl-8 sm:col-span-1 sm:pl-0">
+            <Button size="sm" onClick={downloadBackup}>
+              Export
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                updateSettings({
+                  backupSnoozedUntil: new Date(
+                    Date.now() + 7 * 24 * 60 * 60 * 1000,
+                  ).toISOString(),
+                })
+              }
+            >
+              Later
+            </Button>
+          </div>
+        </section>
+      )}
 
       {activities.length === 0 && (
-        <section className="shumi-panel space-y-3 px-5 py-8 text-center">
-          <p className="font-[family-name:var(--font-display)] text-xl tracking-tight">
-            Your library is empty
-          </p>
-          <p className="mx-auto max-w-sm text-sm text-muted-foreground">
-            Add the first item with the button above. New entries go to the
-            wishlist until you set them active.
+        <section className="space-y-1">
+          <h2 className="text-base font-semibold">Your library is empty</h2>
+          <p className="text-sm text-muted-foreground">
+            Anything you add starts on the wishlist until you set it active.
           </p>
         </section>
       )}
 
+      {activities.length > 0 && (
+        <ActivityRail
+          title="Active now"
+          activities={active}
+          empty="Nothing active. Pick something from Up next or Wishlist."
+          hideStatus
+          showLog
+        />
+      )}
+
       {suggestion && (
-        <section className="shumi-panel space-y-3 p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-primary">
-              <Compass className="size-4" />
-              <h2 className="text-sm font-medium text-foreground">
-                Suggested next
-              </h2>
-            </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-muted-foreground"
-              onClick={() => go("next")}
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-base font-semibold text-foreground">
+              {suggestion.activity.status === "on-hold"
+                ? "Maybe pick this back up"
+                : suggestion.activity.status === "wishlist"
+                  ? "Maybe start this"
+                  : "Suggested next"}
+            </h2>
+            <TabLink
+              tab="next"
+              className="-my-3 py-3 pl-3 text-sm font-medium text-primary-ink hover:underline"
             >
               More options
-            </Button>
+            </TabLink>
           </div>
-          <button
-            type="button"
-            onClick={() => openActivity(suggestion.activity.id)}
-            className="group flex w-full gap-4 rounded-xl text-left transition hover:bg-accent/40"
-          >
-            <Cover
-              src={suggestion.activity.coverUrl}
-              title={suggestion.activity.title}
-              category={suggestion.activity.category}
-              size="lg"
-            />
-            <div className="min-w-0 space-y-1 self-center">
-              <p className="font-[family-name:var(--font-display)] text-xl leading-tight">
-                {suggestion.activity.title}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {suggestion.reason}
-              </p>
-            </div>
-          </button>
+          <FeaturedPick
+            activity={suggestion.activity}
+            reason={homeReason(suggestion.activity, suggestion.reason)}
+          />
         </section>
       )}
 
       <div className="space-y-8">
+        <ActivityRail title="Up next" activities={upNext} hideStatus />
+        <InstallCard />
         <ActivityRail
-          title="Active now"
-          activities={active}
-          empty="Nothing marked active. Check Wishlist or Up next."
+          title="On hold"
+          activities={onHold}
+          limit={4}
+          seeAllStatus="on-hold"
+          hideStatus
         />
-        <ActivityRail title="Up next" activities={upNext} />
-        <ActivityRail title="On hold" activities={onHold.slice(0, 4)} />
-        <ActivityRail title="Wishlist" activities={wishlist.slice(0, 4)} />
+        <ActivityRail
+          title="Wishlist"
+          activities={wishlist}
+          limit={4}
+          seeAllStatus="wishlist"
+          hideStatus
+        />
         {completed.length > 0 && (
-          <ActivityRail title="Recently completed" activities={completed} />
+          <ActivityRail
+            title="Recently completed"
+            activities={completed}
+            limit={4}
+            seeAllStatus="completed"
+            hideStatus
+          />
         )}
 
-        <section className="space-y-3">
-          <h2 className="text-sm font-medium tracking-wide text-muted-foreground">
-            Recent touches
-          </h2>
-          {recentSessions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              When you spend time on something, it shows up here.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {recentSessions.map((s) => {
-                const act = activities.find((a) => a.id === s.activityId);
-                if (!act) return null;
-                return (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      onClick={() => openActivity(act.id)}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-3 py-2.5 text-left text-sm transition hover:bg-accent/40"
+        {activities.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-base font-semibold text-foreground">
+              Recent touches
+            </h2>
+            {recent.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                When you spend time on something, it shows up here.
+              </p>
+            ) : (
+              <ItemList>
+                {recent.map(({ activity: act, count, minutes, lastDate }) => (
+                  <li key={act.id}>
+                    <ActivityLink
+                      id={act.id}
+                      className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted/50"
                     >
                       <span className="truncate">{act.title}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {s.minutes ? `${s.minutes}m · ` : ""}
-                        {formatRelative(s.date)}
+                      <span className="shrink-0 text-sm text-muted-foreground">
+                        {count > 1
+                          ? `${count} sessions`
+                          : minutes
+                            ? `${minutes}m`
+                            : "1 session"}
+                        {", "}
+                        {formatRelative(lastDate)}
                       </span>
-                    </button>
+                    </ActivityLink>
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                ))}
+              </ItemList>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="shumi-panel px-3 py-3">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-[family-name:var(--font-display)] text-2xl">
-        {value}
-      </dd>
-    </div>
-  );
+/**
+ * Most recently touched items, one row each, with how many of the recent
+ * sessions were on it (so the same title doesn't repeat row after row).
+ */
+function recentByActivity(
+  sessions: SessionLog[],
+  activities: Activity[],
+  limit: number,
+) {
+  const rows = new Map<
+    string,
+    { activity: Activity; count: number; minutes: number; lastDate: string }
+  >();
+  for (const s of sessions.slice(0, 30)) {
+    const row = rows.get(s.activityId);
+    if (row) {
+      row.count += 1;
+      row.minutes += s.minutes ?? 0;
+      continue;
+    }
+    if (rows.size >= limit) continue;
+    const activity = activities.find((a) => a.id === s.activityId);
+    if (!activity) continue;
+    rows.set(s.activityId, {
+      activity,
+      count: 1,
+      minutes: s.minutes ?? 0,
+      lastDate: s.date,
+    });
+  }
+  return [...rows.values()];
+}
+
+/**
+ * Pick's time-fit reasons ("Fits the time you selected") assume a chosen time,
+ * which Home doesn't ask for; say what's true about the item instead.
+ */
+function homeReason(activity: Activity, reason: string): string {
+  if (!/time you selected|your time|time to spare/.test(reason)) return reason;
+  if (activity.status === "on-hold") {
+    return activity.lastActivityDate
+      ? `On hold, last touched ${formatRelative(activity.lastActivityDate)}.`
+      : "On hold.";
+  }
+  if (activity.status === "wishlist") return "From your wishlist.";
+  return reason;
+}
+
+/** Completion time; older items without one fall back to last touch / added. */
+function completedAt(a: Activity): string {
+  return a.dateCompleted ?? a.lastActivityDate ?? a.dateAdded;
 }

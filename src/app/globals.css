@@ -35,6 +35,8 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  /* The accent as readable text, icons and focus rings (see lib/accent.ts). */
+  --color-primary-ink: var(--primary-ink);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -80,13 +82,14 @@
   --destructive: oklch(0.52 0.16 25);
   --border: oklch(0.24 0.01 260 / 12%);
   --input: oklch(0.24 0.01 260 / 14%);
-  --ring: #39c5bb;
+  --ring: #25807a;
+  --primary-ink: #25807a;
   --chart-1: #39c5bb;
   --chart-2: oklch(0.62 0.1 70);
   --chart-3: oklch(0.5 0.07 250);
   --chart-4: oklch(0.45 0.04 260);
   --chart-5: oklch(0.38 0.03 260);
-  --radius: 0.75rem;
+  --radius: 0.625rem;
   --sidebar: oklch(0.965 0.004 260);
   --sidebar-foreground: oklch(0.24 0.01 260);
   --sidebar-primary: #39c5bb;
@@ -100,9 +103,8 @@
   --shumi-brand: #39c5bb;
   --shumi-cover: oklch(0.93 0.006 260);
   --shumi-pbar-track: oklch(0.24 0.01 260 / 10%);
-  --shumi-wash: color-mix(in oklab, #39c5bb 22%, transparent);
   /* Opaque stand-in for the wash (edge-tint / theme-color). */
-  --shumi-edge: color-mix(in oklab, #39c5bb 22%, oklch(0.975 0.004 260));
+  --shumi-edge: var(--background);
   /* Edge fade for overflowing chip rows — matches panel surface; accent-independent. */
   --shumi-h-fade: var(--card);
   /* Status badges: vivid filled pills, dark ink (AA on small text). */
@@ -140,12 +142,13 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 12%);
   --ring: #39c5bb;
+  --primary-ink: #39c5bb;
   --chart-1: #39c5bb;
   --chart-2: oklch(0.76 0.09 70);
   --chart-3: oklch(0.62 0.07 250);
   --chart-4: oklch(0.52 0.04 260);
   --chart-5: oklch(0.42 0.03 260);
-  --radius: 0.75rem;
+  --radius: 0.625rem;
   --sidebar: oklch(0.15 0.008 260);
   --sidebar-foreground: oklch(0.94 0.006 260);
   --sidebar-primary: #39c5bb;
@@ -159,8 +162,7 @@
   --shumi-brand: #39c5bb;
   --shumi-cover: oklch(0.24 0.01 260);
   --shumi-pbar-track: oklch(1 0 0 / 10%);
-  --shumi-wash: color-mix(in oklab, #39c5bb 18%, transparent);
-  --shumi-edge: color-mix(in oklab, #39c5bb 18%, oklch(0.17 0.008 260));
+  --shumi-edge: var(--background);
   --shumi-h-fade: var(--card);
   /* Electric filled pills on dark — high chroma, clear ink. */
   --status-active: oklch(0.16 0.05 150);
@@ -184,13 +186,20 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Custom controls (cards, chips, stars, nav) get a solid ring in the
+     readable accent. Components that draw their own ring use outline-none,
+     a utility, which wins over this base rule. */
+  :focus-visible {
+    outline: 2px solid var(--primary-ink);
+    outline-offset: 2px;
+  }
   html {
     @apply font-sans;
   }
 
   html {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--primary) 40%, transparent)
+    scrollbar-color: color-mix(in oklab, var(--foreground) 20%, transparent)
       transparent;
   }
 
@@ -204,14 +213,14 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background: color-mix(in oklab, var(--primary) 40%, transparent);
+    background: color-mix(in oklab, var(--foreground) 20%, transparent);
     border-radius: 999px;
     border: 2px solid transparent;
     background-clip: content-box;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in oklab, var(--primary) 55%, transparent);
+    background: color-mix(in oklab, var(--foreground) 35%, transparent);
     background-clip: content-box;
   }
 
@@ -232,17 +241,6 @@
   display: none;
   width: 0;
   height: 0;
-}
-
-/* Soft page wash — flat tint under the translucent iOS status bar too. */
-.shumi-shell-bg {
-  background:
-    linear-gradient(
-      180deg,
-      var(--shumi-wash) 0%,
-      transparent 38%
-    ),
-    var(--background);
 }
 
 /*
@@ -279,14 +277,45 @@ html.standalone.ios .edge-tint {
   height: max(8px, env(safe-area-inset-bottom, 0px));
 }
 
+/* Soft accent wash behind every screen; fades out a third of the way down. */
+.shumi-shell-bg {
+  background:
+    linear-gradient(180deg, var(--shumi-wash, transparent) 0%, transparent 32rem),
+    var(--background);
+}
+
+/* The one raised surface: lists, featured picks, settings groups, notices. */
 .shumi-panel {
-  border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
+  border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--card);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 4px 12px -6px rgb(0 0 0 / 0.06);
+}
+
+.dark .shumi-panel {
+  box-shadow: none;
+}
+
+/* Tab switch: a short fade and rise, so moving between tabs feels alive. */
+@keyframes shumi-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.shumi-tab-in {
+  animation: shumi-tab-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .shumi-chip {
-  border-radius: calc(var(--radius) * 0.9);
+  border-radius: var(--radius-lg);
   transition:
     background-color 0.18s ease,
     color 0.18s ease,
@@ -296,11 +325,9 @@ html.standalone.ios .edge-tint {
 @keyframes shumi-fade-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -314,25 +341,9 @@ html.standalone.ios .edge-tint {
 }
 
 .shumi-fade-in {
-  animation: shumi-fade-in 0.32s ease both;
+  animation: shumi-fade-in 0.15s ease-out both;
 }
 
-.shumi-fade-in-slow {
-  animation: shumi-fade-in 0.45s ease both;
-}
-
-.shumi-stagger > *:nth-child(1) {
-  animation-delay: 0.02s;
-}
-.shumi-stagger > *:nth-child(2) {
-  animation-delay: 0.06s;
-}
-.shumi-stagger > *:nth-child(3) {
-  animation-delay: 0.1s;
-}
-.shumi-stagger > *:nth-child(4) {
-  animation-delay: 0.14s;
-}
 
 .shumi-pbar {
   height: 5px;
@@ -366,9 +377,78 @@ html.standalone.ios .edge-tint {
   }
 }
 
+/* Toasts: the app's font, room on the right for a full-size close button. */
+html [data-sonner-toaster] {
+  font-family: inherit;
+}
+
+[data-sonner-toaster] [data-sonner-toast].shumi-toast {
+  padding: 0.75rem 3.25rem 0.75rem 1rem;
+  font-size: 0.875rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+}
+
+[data-sonner-toaster] [data-sonner-toast].shumi-toast [data-title] {
+  font-weight: 500;
+}
+
+[data-sonner-toaster] [data-sonner-toast].shumi-toast [data-description] {
+  color: var(--muted-foreground);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] {
+  color: var(--destructive);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] {
+  color: var(--primary-ink);
+}
+
+[data-sonner-toaster] [data-sonner-toast].shumi-toast [data-button] {
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: var(--radius-lg);
+  font-weight: 500;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"].shumi-toast [data-close-button] {
+  left: auto;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"].shumi-toast [data-close-button]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+[data-sonner-toaster] [data-sonner-toast].shumi-toast [data-close-button] svg {
+  width: 1rem;
+  height: 1rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /* Dialogs, sheets, menus and accordions (tw-animate) open instantly. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .shumi-fade-in,
-  .shumi-fade-in-slow,
+  .shumi-tab-in,
   .shumi-pbar-moving > i {
     animation: none !important;
   }

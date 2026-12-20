@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ActivityCard } from "@/components/activity-card";
+import { PageHeader } from "@/components/page-header";
+import { useMemo } from "react";
+import { ActivityCard, ItemList } from "@/components/activity-card";
 import { QuickAddButton } from "@/components/quick-add";
 import { Input } from "@/components/ui/input";
 import { useShumiStore } from "@/lib/store";
@@ -13,20 +14,40 @@ import {
   type CategoryId,
   type Status,
 } from "@/lib/types";
-import { HScroll } from "@/components/h-scroll";
-import { categoryLabel } from "@/lib/format";
-import { cn } from "cn";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { LayoutList, Rows3, Search } from "lucide-react";
+import { useTabs } from "@/components/tabs";
+import {
+  useLibraryFilters,
+  useLibraryUrlSync,
+  type LibrarySort,
+} from "@/lib/library-filters";
 
 export function LibraryView() {
   const activities = useShumiStore((s) => s.activities);
   const customCategories = useShumiStore((s) => s.settings.customCategories);
 
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState<Status | "all">("all");
-  const [category, setCategory] = useState<CategoryId | "all">("all");
-  const [sort, setSort] = useState<"recent" | "interest" | "added" | "title">(
-    "recent",
-  );
+  const {
+    q,
+    status,
+    category,
+    sort,
+    compact,
+    setQ,
+    setStatus,
+    setCategory,
+    setSort,
+    setCompact,
+    reset,
+  } = useLibraryFilters();
+  const { tab, activityId } = useTabs();
+  useLibraryUrlSync(tab === "library" && !activityId);
 
   const filtered = useMemo(() => {
     let list = [...activities];
@@ -53,7 +74,7 @@ export function LibraryView() {
   }, [activities, status, category, q, sort]);
 
   const cats: { id: CategoryId | "all"; label: string }[] = [
-    { id: "all", label: "All" },
+    { id: "all", label: "All types" },
     ...BUILTIN_CATEGORIES.map((id) => ({
       id,
       label: CATEGORY_LABELS[id],
@@ -61,128 +82,150 @@ export function LibraryView() {
     ...customCategories.map((c) => ({ id: c.id, label: c.label })),
   ];
 
-  return (
-    <div className="space-y-6">
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight">
-            Library
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Filter and sort every item in the library.
-          </p>
-        </div>
-        <QuickAddButton />
-      </header>
+  const filtering = q.trim() !== "" || status !== "all" || category !== "all";
 
-      <Input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Search titles…"
-        className="bg-card"
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        title="Library"
+        subtitle={`${activities.length} item${activities.length === 1 ? "" : "s"}`}
+        action={<QuickAddButton />}
       />
 
-      <div className="shumi-panel divide-y divide-border/70 overflow-hidden">
-        <FilterGroup label="Category">
-          {cats.map((c) => (
-            <Chip
-              key={c.id}
-              active={category === c.id}
-              onClick={() => setCategory(c.id)}
-            >
-              {c.label}
-            </Chip>
-          ))}
-        </FilterGroup>
+      <div className="space-y-3">
 
-        <FilterGroup label="Status">
-          <Chip active={status === "all"} onClick={() => setStatus("all")}>
-            Any
-          </Chip>
-          {STATUSES.map((s) => (
-            <Chip key={s} active={status === s} onClick={() => setStatus(s)}>
-              {STATUS_LABELS[s]}
-            </Chip>
-          ))}
-        </FilterGroup>
-
-        <FilterGroup label="Sort">
-          {(
-            [
-              ["recent", "Recent"],
-              ["interest", "Interest"],
-              ["added", "Date added"],
-              ["title", "Title"],
-            ] as const
-          ).map(([id, label]) => (
-            <Chip key={id} active={sort === id} onClick={() => setSort(id)}>
-              {label}
-            </Chip>
-          ))}
-        </FilterGroup>
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          aria-label="Search library"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search titles and notes…"
+          className="bg-card pl-9"
+        />
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        {filtered.length} shown
-        {category !== "all"
-          ? ` · ${categoryLabel(category, undefined, customCategories)}`
-          : ""}
-      </p>
+      <div className="grid grid-cols-3 gap-2">
+        <FilterSelect
+          label="Category"
+          value={category}
+          onChange={(v) => setCategory(v as CategoryId | "all")}
+          options={cats.map((c) => ({ value: c.id, label: c.label }))}
+        />
+        <FilterSelect
+          label="Status"
+          value={status}
+          onChange={(v) => setStatus(v as Status | "all")}
+          options={[
+            { value: "all", label: "Any status" },
+            ...STATUSES.map((st) => ({ value: st, label: STATUS_LABELS[st] })),
+          ]}
+        />
+        <FilterSelect
+          label="Sort"
+          value={sort}
+          onChange={(v) => setSort(v as LibrarySort)}
+          options={[
+            { value: "recent", label: "Recent" },
+            { value: "interest", label: "Interest" },
+            { value: "added", label: "Date added" },
+            { value: "title", label: "Title" },
+          ]}
+        />
+      </div>
 
-      <div className="space-y-2">
-        {filtered.map((a) => (
-          <ActivityCard key={a.id} activity={a} />
-        ))}
+      <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+        <p aria-live="polite" className="flex items-center gap-3">
+          {filtered.length} shown
+          {filtering && (
+            <>
+              <button
+                type="button"
+                onClick={reset}
+                className="font-medium text-primary-ink hover:underline"
+              >
+                Clear filters
+              </button>
+            </>
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={() => setCompact(!compact)}
+          aria-pressed={compact}
+          className="inline-flex min-h-11 items-center gap-1.5 hover:text-foreground"
+        >
+          {compact ? (
+            <LayoutList className="size-4" />
+          ) : (
+            <Rows3 className="size-4" />
+          )}
+          {compact ? "Comfortable" : "Compact"}
+        </button>
+      </div>
+
+      </div>
+
+      {filtered.length > 0 && (
+        <ItemList>
+          {filtered.map((a) => (
+            <li key={a.id}>
+              <ActivityCard activity={a} compact={compact} />
+            </li>
+          ))}
+        </ItemList>
+      )}
+      <div>
         {filtered.length === 0 && (
-          <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
-            {activities.length === 0
-              ? "Nothing here yet. Tap Add to put your first item on the wishlist."
-              : "Nothing matches — try clearing filters or add something new."}
-          </p>
+          <div className="py-10 text-sm text-muted-foreground">
+            {activities.length === 0 ? (
+              "Nothing here yet. Tap Add to put your first item on the wishlist."
+            ) : (
+              <>
+                Nothing matches.{" "}
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="font-medium text-primary-ink hover:underline"
+                >
+                  Clear filters
+                </button>
+              </>
+            )}
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-function FilterGroup({
+function FilterSelect({
   label,
-  children,
+  value,
+  onChange,
+  options,
 }: {
   label: string;
-  children: React.ReactNode;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
 }) {
   return (
-    <div className="space-y-2 px-3 py-3">
-      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-        {label}
-      </p>
-      <HScroll>{children}</HScroll>
-    </div>
-  );
-}
-
-function Chip({
-  children,
-  active,
-  onClick,
-}: {
-  children: React.ReactNode;
-  active?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "shumi-chip shrink-0 border px-3 py-1.5 text-xs",
-        active
-          ? "border-primary/30 bg-primary text-primary-foreground"
-          : "border-border/80 bg-background text-muted-foreground hover:border-border hover:text-foreground",
-      )}
-    >
-      {children}
-    </button>
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger
+        aria-label={label}
+        className="w-full min-w-0 bg-card [&>span]:truncate"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper" align="start">
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value} className="min-h-10">
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

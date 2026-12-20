@@ -10,7 +10,15 @@ import type { LookupResult } from "./lookup";
 
 const PROXY = "https://proxy.cors.dev/";
 
-async function proxiedJson<T>(url: string): Promise<T | null> {
+/**
+ * Fetch JSON directly, else through the CORS proxy. Returns null when the
+ * source can't be reached, or throws instead when `throwOnFail` is set, so a
+ * search can tell "no matches" apart from "couldn't ask".
+ */
+async function proxiedJson<T>(
+  url: string,
+  { throwOnFail = false }: { throwOnFail?: boolean } = {},
+): Promise<T | null> {
   try {
     const direct = await fetch(url);
     // Some endpoints work without a proxy in non-browser runtimes; prefer CORS
@@ -26,9 +34,10 @@ async function proxiedJson<T>(url: string): Promise<T | null> {
   }
   try {
     const res = await fetch(PROXY + url);
-    if (!res.ok) return null;
+    if (!res.ok) throw new Error(`Cover search error ${res.status}`);
     return (await res.json()) as T;
-  } catch {
+  } catch (e) {
+    if (throwOnFail) throw e;
     return null;
   }
 }
@@ -62,7 +71,7 @@ export async function searchSteamCatalog(
       tiny_image?: string;
       type?: string;
     }>;
-  }>(url.toString());
+  }>(url.toString(), { throwOnFail: true });
 
   return (json?.items ?? [])
     .filter((item) => !item.type || item.type === "app")
@@ -115,6 +124,7 @@ export async function searchSteamGridDb(
 
   const json = await proxiedJson<{ success?: boolean; data?: SgdbHit[] }>(
     url.toString(),
+    { throwOnFail: true },
   );
   const hits = (json?.data ?? [])
     .filter((h) => h.verified !== false)

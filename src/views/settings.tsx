@@ -1,15 +1,10 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { useRef, useState } from "react";
 import { Monitor, Moon, RotateCcw, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,9 +19,11 @@ import {
   isValidAccent,
   normalizeAccent,
 } from "@/lib/accent";
-import { useShumiStore } from "@/lib/store";
-import type { ShumiData, ThemePreference } from "@/lib/types";
+import { isValidBackup, useShumiStore } from "@/lib/store";
+import type { ThemePreference } from "@/lib/types";
 import { APP_NAME, APP_VERSION } from "@/lib/version";
+import { downloadBackup } from "@/lib/backup";
+import { formatRelative } from "@/lib/format";
 
 const THEME_OPTIONS: {
   id: ThemePreference;
@@ -41,7 +38,6 @@ const THEME_OPTIONS: {
 export function SettingsView() {
   const settings = useShumiStore((s) => s.settings);
   const updateSettings = useShumiStore((s) => s.updateSettings);
-  const exportData = useShumiStore((s) => s.exportData);
   const importData = useShumiStore((s) => s.importData);
   const clearLibrary = useShumiStore((s) => s.clearLibrary);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -57,25 +53,25 @@ export function SettingsView() {
     updateSettings({ accentColor: normalized });
   }
 
-  function downloadBackup() {
-    const data = exportData();
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `shumi-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Backup downloaded");
-  }
-
   async function onImport(file?: File | null) {
     if (!file) return;
     try {
       const text = await file.text();
-      const json = JSON.parse(text) as ShumiData;
+      const json: unknown = JSON.parse(text);
+      if (!isValidBackup(json)) {
+        toast.error("That file isn’t a shumi backup");
+        return;
+      }
+      const current = useShumiStore.getState().activities.length;
+      const incoming = json.activities.length;
+      if (
+        current > 0 &&
+        !confirm(
+          `Replace your ${current} item${current === 1 ? "" : "s"} on this device with the ${incoming} item${incoming === 1 ? "" : "s"} in this backup? Export a backup first if you might want the current library back.`,
+        )
+      ) {
+        return;
+      }
       importData(json);
       toast.success("Library restored from backup");
     } catch {
@@ -84,21 +80,10 @@ export function SettingsView() {
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight">
-          Settings
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Appearance, limits, backups, and install options.
-        </p>
-      </header>
+    <div className="space-y-8">
+      <PageHeader title="Settings" subtitle="Look, limits and backups." />
 
-      <Accordion
-        type="multiple"
-        defaultValue={["appearance"]}
-        className="gap-3"
-      >
+      <div className="space-y-8">
         <SettingsPanel
           value="appearance"
           title="Appearance"
@@ -107,47 +92,40 @@ export function SettingsView() {
           <div
             role="radiogroup"
             aria-label="Theme"
-            className="grid grid-cols-3 gap-2"
+            className="grid grid-cols-3 gap-1.5 sm:max-w-sm"
           >
             {THEME_OPTIONS.map(({ id, label, icon: Icon }) => {
               const selected = theme === id;
               return (
-                <button
+                <Button
                   key={id}
                   type="button"
                   role="radio"
                   aria-checked={selected}
+                  variant={selected ? "default" : "outline"}
+                  className="w-full px-2"
                   onClick={() => updateSettings({ theme: id })}
-                  className={cn(
-                    "shumi-chip flex flex-col items-center gap-1.5 border px-3 py-3 text-sm",
-                    selected
-                      ? "border-primary/35 bg-primary/10 text-foreground"
-                      : "border-border/80 bg-background/50 text-muted-foreground hover:text-foreground",
-                  )}
                 >
-                  <Icon
-                    className="size-4"
-                    strokeWidth={selected ? 2.25 : 1.75}
-                  />
-                  <span>{label}</span>
-                </button>
+                  <Icon />
+                  {label}
+                </Button>
               );
             })}
           </div>
 
-          <div className="space-y-3 border-t border-border/70 pt-4">
+          <div className="space-y-3 pt-2">
             <div>
               <h3 className="text-sm font-medium">Accent color</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Used for buttons, highlights, and brand accents. Default is{" "}
-                {DEFAULT_ACCENT}.
+                Buttons and highlights. Text uses a darker shade when needed so
+                it stays readable.
               </p>
             </div>
 
             <div
               role="radiogroup"
               aria-label="Accent presets"
-              className="flex flex-wrap gap-2"
+              className="grid grid-cols-8 justify-items-center sm:flex sm:gap-3"
             >
               {ACCENT_PRESETS.map(({ hex, label }) => {
                 const selected = accent.toUpperCase() === hex.toUpperCase();
@@ -160,10 +138,10 @@ export function SettingsView() {
                     title={label}
                     onClick={() => setAccent(hex)}
                     className={cn(
-                      "size-8 rounded-full border-2 transition",
+                      "size-8 rounded-full border-2 transition sm:size-9",
                       selected
-                        ? "border-foreground scale-105"
-                        : "border-transparent ring-1 ring-border hover:scale-105",
+                        ? "border-foreground"
+                        : "border-transparent ring-1 ring-border hover:ring-foreground/40",
                     )}
                     style={{ backgroundColor: hex }}
                   >
@@ -173,7 +151,7 @@ export function SettingsView() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <label className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border">
                 <span className="sr-only">Pick accent color</span>
                 <input
@@ -199,7 +177,7 @@ export function SettingsView() {
                   }
                 }}
                 spellCheck={false}
-                className="max-w-[9.5rem] font-mono text-sm uppercase"
+                className="w-32 min-w-0 font-mono text-sm uppercase"
                 aria-label="Accent hex color"
               />
               {accent.toUpperCase() !== DEFAULT_ACCENT && (
@@ -243,7 +221,7 @@ export function SettingsView() {
                 }}
               />
             </div>
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-foreground">
               <input
                 type="checkbox"
                 checked={settings.softLimits.warnOnNewWhileActive}
@@ -265,11 +243,21 @@ export function SettingsView() {
         <SettingsPanel
           value="backup"
           title="Backup"
-          description="Export or restore this browser’s library."
+          description={
+            settings.lastBackupAt
+              ? `Last backup ${formatRelative(settings.lastBackupAt)}.`
+              : "Not backed up yet. Your library lives only in this browser."
+          }
         >
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={downloadBackup}>Export JSON</Button>
-            <Button variant="outline" onClick={() => fileRef.current?.click()}>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button className="w-full sm:w-auto" onClick={downloadBackup}>
+              Export JSON
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full sm:w-auto"
+              onClick={() => fileRef.current?.click()}
+            >
               Import JSON
             </Button>
             <input
@@ -277,7 +265,11 @@ export function SettingsView() {
               type="file"
               accept="application/json,.json"
               className="hidden"
-              onChange={(e) => onImport(e.target.files?.[0])}
+              onChange={(e) => {
+                void onImport(e.target.files?.[0]);
+                // Reset so choosing the same file again still triggers onChange.
+                e.target.value = "";
+              }}
             />
           </div>
         </SettingsPanel>
@@ -291,35 +283,43 @@ export function SettingsView() {
         </SettingsPanel>
 
         <SettingsPanel
-          value="updates"
-          title="Updates"
-          description="Check for a newer build when installed from production."
+          value="about"
+          title={`${APP_NAME} ${APP_VERSION}`}
+          description="Check for a newer version of the app."
         >
-          <CheckUpdateButton />
+          <CheckUpdateButton
+            extra={
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={() => {
+                  updateSettings({ onboardingCompleted: false });
+                }}
+              >
+                Show the intro again
+              </Button>
+            }
+          />
         </SettingsPanel>
+      </div>
 
-        <SettingsPanel
-          value="intro"
-          title="Intro"
-          description="Replay the short first-run walkthrough."
-        >
+      <section
+        aria-labelledby="danger-zone"
+        className="space-y-3"
+      >
+        <div className="space-y-0.5">
+          <h2 id="danger-zone" className="text-base font-semibold text-foreground">
+            Clear library
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Deletes every item and session on this device. It can’t be undone,
+            so export a backup first.
+          </p>
+        </div>
+        <div className="shumi-panel p-4">
           <Button
-            variant="outline"
-            onClick={() => {
-              updateSettings({ onboardingCompleted: false });
-            }}
-          >
-            Replay intro
-          </Button>
-        </SettingsPanel>
-
-        <SettingsPanel
-          value="clear"
-          title="Clear library"
-          description="Deletes every activity and session on this device."
-        >
-          <Button
-            variant="outline"
+            variant="destructive"
+            className="w-full sm:w-auto"
             onClick={() => {
               if (
                 confirm(
@@ -333,12 +333,9 @@ export function SettingsView() {
           >
             Clear everything
           </Button>
-        </SettingsPanel>
-      </Accordion>
+        </div>
+      </section>
 
-      <p className="pb-2 text-center text-xs text-muted-foreground/80">
-        {APP_NAME} {APP_VERSION}
-      </p>
     </div>
   );
 }
@@ -355,23 +352,20 @@ function SettingsPanel({
   children: React.ReactNode;
 }) {
   return (
-    <AccordionItem
-      value={value}
-      className="shumi-panel overflow-hidden border-0 px-4"
+    <section
+      aria-labelledby={`settings-${value}`}
+      className="space-y-3"
     >
-      <AccordionTrigger className="items-center gap-3 py-4 hover:no-underline">
-        <span className="min-w-0 flex-1 space-y-0.5">
-          <span className="block font-medium text-foreground">{title}</span>
-          <span className="block text-sm font-normal text-muted-foreground">
-            {description}
-          </span>
-        </span>
-      </AccordionTrigger>
-      <AccordionContent className="pb-4 pt-0">
-        <div className="space-y-3 border-t border-border/70 pt-3">
-          {children}
-        </div>
-      </AccordionContent>
-    </AccordionItem>
+      <div className="space-y-0.5">
+        <h2
+          id={`settings-${value}`}
+          className="text-base font-semibold text-foreground"
+        >
+          {title}
+        </h2>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      <div className="shumi-panel space-y-4 p-4">{children}</div>
+    </section>
   );
 }

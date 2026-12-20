@@ -1,5 +1,5 @@
 import { estimatedFitMinutes } from "./format";
-import type { Activity, TimeBudget } from "./types";
+import type { Activity, SessionLog, TimeBudget } from "./types";
 import { TIME_BUDGETS as budgets } from "./types";
 
 export type Suggestion = {
@@ -18,13 +18,13 @@ function budgetRange(budget: TimeBudget) {
   return budgets.find((b) => b.id === budget)!;
 }
 
-/**
 /** Rank activities by time fit, interest, priority, and idle time. */
 export function suggestWhatNext(
   activities: Activity[],
   budget: TimeBudget,
   count = 3,
   now: number,
+  sessions: SessionLog[] = [],
 ): Suggestion[] {
   const { minMinutes, maxMinutes } = budgetRange(budget);
   const pool = activities.filter((a) =>
@@ -44,12 +44,18 @@ export function suggestWhatNext(
 
   const dayOfMonth = new Date(now).getDate();
 
+  // Latest log per activity (sessions are stored newest first).
+  const latestLog = new Map<string, SessionLog>();
+  for (const ses of sessions) {
+    if (!latestLog.has(ses.activityId)) latestLog.set(ses.activityId, ses);
+  }
+
   const scored = pool.map((activity) => {
     const est = estimatedFitMinutes(activity);
-    const idle = daysSince(
-      activity.lastActivityDate ?? activity.dateStarted,
-      now,
-    );
+    const lastTouch = activity.lastActivityDate ?? activity.dateStarted;
+    // Never-touched items count as idle since they were added, not forever.
+    const idle = daysSince(lastTouch ?? activity.dateAdded, now);
+    const keepGoing = latestLog.get(activity.id)?.wantToContinue;
     const fits =
       est >= minMinutes * 0.5 && est <= maxMinutes * 1.35
         ? 1
@@ -69,28 +75,44 @@ export function suggestWhatNext(
     const daySalt =
       (activity.id.charCodeAt(activity.id.length - 1) + dayOfMonth) % 5;
 
+    const keepGoingBoost =
+      keepGoing === true ? 1.5 : keepGoing === false ? -0.5 : 0;
+
     const score =
       fits * 3 +
+      keepGoingBoost +
       interestBoost +
       priorityBoost +
       neglectBoost +
       recentlyStarted +
       daySalt * 0.15;
 
-    let reason = "Fits the time you selected.";
-    if (activity.interest >= 5) {
+    let reason =
+      fits === 1
+        ? "Fits the time you selected."
+        : est < minMinutes
+          ? `Quick one (~${est}m), with time to spare.`
+          : `Runs longer (~${est}m) than your time, but ranks high.`;
+    if (keepGoing === true) {
+      reason = "You wanted to keep going last time.";
+    } else if (activity.interest >= 5) {
       reason = "High interest rating.";
-    } else if (idle > 21 && activity.interest >= 3) {
-      reason = "Idle for a while; interest still high.";
+    } else if (lastTouch && idle > 21 && activity.interest >= 4) {
+      reason = `Not touched in ${Math.floor(idle)} days; interest still high.`;
     } else if (recentlyStarted) {
       reason = "Started recently.";
     } else if (activity.status === "on-hold" && activity.interest >= 4) {
       reason = "On hold with high interest.";
     } else if (activity.status === "up-next") {
-      reason = "Already in Up next.";
+      reason = "Next on your list.";
     }
 
-    if (budget === "micro" && activity.progress.kind === "anime") {
+    if (
+      budget === "micro" &&
+      activity.progress.kind === "anime" &&
+      fits === 1 &&
+      keepGoing !== true
+    ) {
       reason = "Short session: one episode fits.";
     }
 

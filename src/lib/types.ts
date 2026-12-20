@@ -76,6 +76,8 @@ export type Activity = {
   dateAdded: string;
   dateStarted?: string;
   lastActivityDate?: string;
+  /** Set when the status becomes Completed. */
+  dateCompleted?: string;
   totalMinutes: number;
   estimatedSessionMinutes?: number;
   externalSource?: {
@@ -114,6 +116,10 @@ export type ShumiSettings = {
   theme?: ThemePreference;
   /** Brand / accent hex, e.g. #39C5BB. */
   accentColor?: string;
+  /** When Export JSON last ran on this device. */
+  lastBackupAt?: string;
+  /** Hide the Home backup reminder until this time. */
+  backupSnoozedUntil?: string;
 };
 
 export type ShumiData = {

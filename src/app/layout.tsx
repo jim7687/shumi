@@ -20,7 +20,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: "shumi",
   description:
-    "Hobby manager — active, on hold, up next, wishlist, session logs.",
+    "Keep track of the hobbies you’re into, put on hold, or want to start, and log the time you spend.",
   applicationName: "shumi",
   appleWebApp: {
     capable: true,
@@ -47,7 +47,7 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // No maximumScale: people must be able to pinch-zoom (WCAG 1.4.4).
   viewportFit: "cover",
   // Chrome Android: shrink the layout when the soft keyboard opens.
   interactiveWidget: "resizes-content",

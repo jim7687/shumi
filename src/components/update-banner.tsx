@@ -39,11 +39,7 @@ function ProgressBar({
         aria-valuenow={!moving ? Math.round(share * 100) : undefined}
         aria-label="Download"
       >
-        <i
-          style={
-            !moving ? { transform: `scaleX(${share})` } : undefined
-          }
-        />
+        <i style={!moving ? { transform: `scaleX(${share})` } : undefined} />
       </div>
       {!moving && (
         <span className="min-w-[2.5em] text-right text-xs tabular-nums text-foreground/45">
@@ -73,18 +69,17 @@ export function UpdateBanner() {
     return onPwaChange(sync);
   }, []);
 
-  const shown =
-    phase !== "none" && (phase === "applying" || !postponed);
+  const shown = phase !== "none" && (phase === "applying" || !postponed);
   if (!shown) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:bottom-6 md:left-56">
       <div
-        className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border border-border bg-popover p-3 shadow-lg shadow-black/5 shumi-fade-in"
+        className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border border-border bg-popover p-3 shadow-lg shadow-black/5 shumi-fade-in"
         role="status"
         aria-live="polite"
       >
-        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="mt-1 shrink-0 text-primary-ink" aria-hidden>
           {phase === "downloading" ? (
             <Download className="size-4" />
           ) : (
@@ -95,7 +90,9 @@ export function UpdateBanner() {
           {phase === "downloading" && (
             <>
               <div>
-                <p className="font-medium leading-snug">Downloading a new version</p>
+                <p className="font-medium leading-snug">
+                  Downloading a new version
+                </p>
                 <p className="text-xs text-foreground/45">
                   Keep going. Nothing changes until you restart.
                 </p>
@@ -120,7 +117,7 @@ export function UpdateBanner() {
                 </p>
                 <p className="text-xs text-foreground/45">
                   {elsewhere
-                    ? "This tab is still on the old build. Restart to load the update — your library stays on this device."
+                    ? "This tab is still on the old build. Restart to load the update. Your library stays on this device."
                     : "Restarting takes a moment. Your library stays on this device."}
                 </p>
               </div>
@@ -145,47 +142,51 @@ export function UpdateBanner() {
   );
 }
 
-export function CheckUpdateButton() {
+/** `extra` sits beside the button; the status line always goes under both. */
+export function CheckUpdateButton({ extra }: { extra?: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const id = buildId();
 
   return (
     <div className="space-y-2">
-      <Button
-        variant="outline"
-
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          setStatus("Checking…");
-          try {
-            const result = await checkForUpdate();
-            if (result === "unsupported") {
-              setStatus("Updates apply on a production install.");
-              toast.message(
-                "Updates apply when shumi is installed from a production build.",
-              );
-            } else if (result === "offline") {
-              setStatus("Offline — try again when connected.");
-              toast.error("Could not reach the server.");
-            } else if (result === "found") {
-              setStatus("A new version is downloading.");
-              toast.message(
-                "A new version is downloading. You’ll be asked to restart when it’s ready.",
-              );
-            } else {
-              setStatus("You’re on the latest version.");
-              toast.message("You’re on the latest version.");
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button
+          variant="outline"
+          className="w-full sm:w-auto"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setStatus("Checking…");
+            try {
+              const result = await checkForUpdate();
+              if (result === "unsupported") {
+                setStatus("Updates apply on a production install.");
+                toast.message(
+                  "Updates apply when shumi is installed from a production build.",
+                );
+              } else if (result === "offline") {
+                setStatus("You’re offline. Try again when you’re connected.");
+                toast.error("Could not reach the server.");
+              } else if (result === "found") {
+                setStatus("A new version is downloading.");
+                toast.message(
+                  "A new version is downloading. You’ll be asked to restart when it’s ready.",
+                );
+              } else {
+                setStatus("You’re on the latest version.");
+                toast.message("You’re on the latest version.");
+              }
+            } finally {
+              setBusy(false);
             }
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        Check for updates
-      </Button>
-      <p className="text-xs text-foreground/40">
+          }}
+        >
+          Check for updates
+        </Button>
+        {extra}
+      </div>
+      <p className="text-xs text-muted-foreground">
         {status ?? (id !== "shumi-dev" ? `Build ${id}` : "Dev build")}
       </p>
     </div>
