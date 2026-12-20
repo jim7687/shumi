@@ -94,7 +94,7 @@ export function InstallSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl bg-popover sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-lg bg-popover sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl">
             Install shumi
@@ -201,7 +201,7 @@ export function InstallCard() {
       : state === "embedded"
         ? "Open this page in Safari or Chrome, then install from there for full-screen use."
         : state === "prompt"
-          ? "One tap installs shumi on this device — full screen, like any app."
+          ? "Installs shumi on this device so it opens full screen, like any app."
           : "Add shumi to your home screen for full-screen use and steadier local storage.";
 
   return (
@@ -244,7 +244,7 @@ export function InstallCard() {
   );
 }
 
-/** Install action for Settings (accordion header carries the copy). */
+/** Install action for Settings (the section heading carries the copy). */
 export function InstallSettings() {
   const state = useInstallState();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -252,7 +252,7 @@ export function InstallSettings() {
   if (state === "installed") {
     return (
       <p className="text-sm text-muted-foreground">
-        You’re set — open it from the home screen anytime.
+        Installed. Open it from your home screen.
       </p>
     );
   }
@@ -260,7 +260,8 @@ export function InstallSettings() {
   return (
     <>
       <Button
-        className="gap-1.5"
+        variant="outline"
+        className="w-full gap-1.5 sm:w-auto"
         onClick={() => {
           clearInstallSnooze();
           void runInstall(() => setSheetOpen(true));

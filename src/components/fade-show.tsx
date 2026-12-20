@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "cn";
 
-/** Keeps children mounted; fades in whenever `show` becomes true. */
+/**
+ * Keeps children mounted and only hides them, so tab state survives. The
+ * animation replays each time a tab is shown again (display none -> block).
+ */
 export function FadeShow({
   show,
   className,
@@ -13,21 +16,9 @@ export function FadeShow({
   className?: string;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!show || !el) return;
-    el.classList.remove("shumi-fade-in");
-    // Force reflow so the animation can restart.
-    void el.offsetWidth;
-    el.classList.add("shumi-fade-in");
-  }, [show]);
-
   return (
     <div
-      ref={ref}
-      className={cn(!show && "hidden", className)}
+      className={cn(show ? "shumi-tab-in" : "hidden", className)}
       aria-hidden={!show}
     >
       {children}

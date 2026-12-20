@@ -19,16 +19,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       {children}
       <Onboarding />
       <UpdateBanner />
-      <Toaster
-        position="bottom-center"
-        richColors
-        closeButton
-        // Float toasts above the tab bar, never under the notch.
-        offset={{ bottom: "1.5rem" }}
-        mobileOffset={{
-          bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
-        }}
-      />
+      <Toaster />
     </ThemeProvider>
   );
 }

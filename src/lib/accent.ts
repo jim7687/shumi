@@ -47,8 +47,56 @@ function luminance(hex: string): number {
   return 0.2126 * lin[0]! + 0.7152 * lin[1]! + 0.0722 * lin[2]!;
 }
 
+const DARK_TEXT = "#0B1A1C";
+const LIGHT_TEXT = "#F7FBFB";
+
+function contrastRatio(a: number, b: number): number {
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  return `#${[r, g, b]
+    .map((c) => Math.round(c).toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase()}`;
+}
+
+/** Mix `hex` toward `toward` (0–1) in sRGB. */
+function mix(hex: string, toward: string, amount: number): string {
+  const a = hexToRgb(hex)!;
+  const b = hexToRgb(toward)!;
+  return rgbToHex(
+    a.r + (b.r - a.r) * amount,
+    a.g + (b.g - a.g) * amount,
+    a.b + (b.b - a.b) * amount,
+  );
+}
+
+/**
+ * The accent as text, icons and focus rings: darkened on light surfaces (or
+ * lightened on dark ones) just enough to reach 4.5:1, so it stays the brand
+ * hue but can be read. Fills keep the raw accent.
+ */
+export function accentInk(hex: string, isDark: boolean): string {
+  const accent = normalizeAccent(hex);
+  // Worst-case surfaces: white cards in light mode, raised cards in dark.
+  const surface = isDark ? "#2A2B31" : "#FFFFFF";
+  const toward = isDark ? "#FFFFFF" : "#000000";
+  const target = luminance(surface);
+  for (let step = 0; step <= 20; step++) {
+    const candidate = mix(accent, toward, step * 0.05);
+    if (contrastRatio(luminance(candidate), target) >= 4.6) return candidate;
+  }
+  return isDark ? LIGHT_TEXT : DARK_TEXT;
+}
+
+/** Text colour for accent-filled surfaces: whichever reads better (WCAG). */
 export function accentForeground(hex: string): string {
-  return luminance(hex) > 0.45 ? "#0B1A1C" : "#F7FBFB";
+  const bg = luminance(hex);
+  return contrastRatio(bg, luminance(DARK_TEXT)) >=
+    contrastRatio(bg, luminance(LIGHT_TEXT))
+    ? DARK_TEXT
+    : LIGHT_TEXT;
 }
 
 /** Push accent into CSS variables used across the app. */
@@ -59,18 +107,23 @@ export function applyAccentColor(hex: string | undefined | null): string {
   const root = document.documentElement;
   const fg = accentForeground(accent);
   const isDark = root.classList.contains("dark");
+  const ink = accentInk(accent, isDark);
 
   root.style.setProperty("--primary", accent);
   root.style.setProperty("--primary-foreground", fg);
-  root.style.setProperty("--ring", accent);
+  root.style.setProperty("--primary-ink", ink);
+  // Focus rings must stand out from the surface (3:1+), so use the ink.
+  root.style.setProperty("--ring", ink);
   root.style.setProperty("--chart-1", accent);
   root.style.setProperty("--sidebar-primary", accent);
   root.style.setProperty("--sidebar-primary-foreground", fg);
-  root.style.setProperty("--sidebar-ring", accent);
+  root.style.setProperty("--sidebar-ring", ink);
   root.style.setProperty("--shumi-brand", accent);
 
-  // Soft surfaces derived from the chosen accent (not a leftover cyan).
-  const washPct = isDark ? "18%" : "22%";
+  // The page is flat, so the installed app's status/home bars match it.
+  // A soft wash of the accent at the top of every screen: the app's colour,
+  // not a gradient effect. The edge is its opaque twin for theme-color.
+  const washPct = isDark ? "14%" : "18%";
   root.style.setProperty(
     "--shumi-wash",
     `color-mix(in oklab, ${accent} ${washPct}, transparent)`,

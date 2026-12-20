@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { cn } from "cn";
 import { Compass, Home, Library, Settings } from "lucide-react";
-import { TAB_ITEMS, useTabs, type TabId } from "./tabs";
+import { TAB_ITEMS, TabLink, useTabs, type TabId } from "./tabs";
 
 const ICONS = {
   home: Home,
@@ -11,39 +12,90 @@ const ICONS = {
   settings: Settings,
 } as const;
 
+/** Desktop rows are a fixed 40px with 4px between them; the indicator relies on it. */
+const ROW_STEP_PX = 44;
+
 export function BottomNav() {
-  const { tab, go } = useTabs();
+  const { tab, synced } = useTabs();
+  const index = TAB_ITEMS.findIndex((t) => t.id === tab);
+
+  // Place the indicator without motion first, then let it slide on later
+  // changes, so it never glides in from Home on a direct load.
+  const [animate, setAnimate] = useState(false);
+  useEffect(() => {
+    if (!synced) return;
+    const id = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(id);
+  }, [synced]);
+
+  const showIndicator = synced && index >= 0;
+  const motion = animate
+    ? "transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+    : "";
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-[var(--shumi-nav)] backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:left-0 md:top-0 md:bottom-0 md:w-56 md:border-r md:border-t-0 md:bg-[var(--shumi-nav-solid)] md:backdrop-blur-none"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:bg-transparent md:right-auto md:w-56 md:border-t-0 md:border-r md:pb-0"
       aria-label="Main"
     >
-      <div className="mx-auto flex max-w-lg items-stretch justify-around px-1.5 pt-1.5 md:max-w-none md:flex-col md:gap-1 md:px-3 md:pt-8">
-        <div className="mb-6 hidden px-3 md:block">
-          <p className="font-[family-name:var(--font-display)] text-2xl tracking-tight text-[var(--shumi-brand)]">
-            shumi
-          </p>
-          <p className="text-xs text-muted-foreground">hobby manager</p>
-        </div>
+      <p className="hidden px-6 pt-8 pb-6 font-[family-name:var(--font-display)] text-2xl text-foreground md:block">
+        shumi
+      </p>
+
+      <div className="relative mx-auto flex max-w-lg md:mx-3 md:max-w-none md:flex-col md:gap-1">
+        {/* Phone: a pill behind the icon that slides between tabs. */}
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute top-1.5 left-0 flex h-8 w-1/4 justify-center md:hidden",
+            motion,
+            !showIndicator && "opacity-0",
+          )}
+          style={{ transform: `translateX(${Math.max(index, 0) * 100}%)` }}
+        >
+          <span className="h-full w-14 rounded-full bg-primary/15" />
+        </span>
+        {/* Desktop: the whole row is highlighted and slides between rows. */}
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 hidden h-10 rounded-lg bg-primary/12 md:block",
+            motion,
+            !showIndicator && "opacity-0",
+          )}
+          style={{
+            transform: `translateY(${Math.max(index, 0) * ROW_STEP_PX}px)`,
+          }}
+        />
+
         {TAB_ITEMS.map(({ id, label }) => {
           const Icon = ICONS[id as TabId];
-          const active = tab === id;
+          // No highlight until the URL is read, so Home doesn't flash first.
+          const active = synced && tab === id;
           return (
-            <button
+            <TabLink
               key={id}
-              type="button"
-              onClick={() => go(id)}
+              tab={id}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-1 flex-col items-center gap-0.5 rounded-xl px-2 py-2 text-[11px] transition md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-sm",
+                "group relative flex flex-1 flex-col items-center gap-0.5 pt-1.5 pb-2 text-xs transition-colors duration-200",
+                "md:h-10 md:flex-none md:flex-row md:gap-3 md:rounded-lg md:p-0 md:px-3 md:text-sm",
                 active
-                  ? "bg-primary/10 text-primary md:bg-primary/12"
-                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                  ? "font-semibold text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} />
+              <span className="flex h-8 w-14 items-center justify-center transition-transform duration-150 group-active:scale-90 md:h-auto md:w-auto">
+                <Icon
+                  className={cn(
+                    "size-5 transition-colors duration-200",
+                    active && "text-primary-ink",
+                  )}
+                  strokeWidth={active ? 2.25 : 1.75}
+                />
+              </span>
               <span>{label}</span>
-            </button>
+            </TabLink>
           );
         })}
       </div>

@@ -57,7 +57,9 @@ export function progressSummary(progress: Progress): string {
       return `Ep ${progress.currentEpisode}${total}`;
     }
     case "game": {
-      const bits = [`${progress.hoursPlayed}h`];
+      const bits = [
+        progress.hoursPlayed ? `${progress.hoursPlayed}h played` : "Not played yet",
+      ];
       if (progress.percentComplete != null) {
         bits.push(`${progress.percentComplete}%`);
       }
@@ -71,8 +73,9 @@ export function progressSummary(progress: Progress): string {
     case "custom": {
       if (progress.current != null) {
         const total = progress.total != null ? ` / ${progress.total}` : "";
-        const label = progress.label ?? "Progress";
-        return `${label}: ${progress.current}${total}`;
+        // "Chapter 3 / 10", or "Step 3" when the user gave no unit.
+        const label = progress.label?.trim() || "Step";
+        return `${label} ${progress.current}${total}`;
       }
       if (progress.percentComplete != null) {
         return `${progress.percentComplete}%`;
@@ -105,12 +108,29 @@ export function defaultProgressForCategory(
 }
 
 export function estimatedFitMinutes(activity: Activity): number {
-  if (activity.estimatedSessionMinutes) return activity.estimatedSessionMinutes;
+  const est = activity.estimatedSessionMinutes;
+  if (est != null && Number.isFinite(est) && est > 0) return est;
   if (activity.category === "movies") return 120;
   if (activity.progress.kind === "anime") return 25;
   if (activity.progress.kind === "game") return 60;
   if (activity.progress.kind === "gunpla") return 45;
   return 30;
+}
+
+/**
+ * Parse a typed number. Empty, negative or non-numeric input gives undefined
+ * so NaN never reaches the library.
+ */
+export function parseNumberInput(
+  raw: string,
+  opts: { integer?: boolean; max?: number } = {},
+): number | undefined {
+  const trimmed = raw.trim().replace(",", ".");
+  if (!trimmed) return undefined;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 0) return undefined;
+  const value = opts.integer ? Math.round(n) : Math.round(n * 10) / 10;
+  return opts.max != null ? Math.min(value, opts.max) : value;
 }
 
 export function createId(prefix = "id"): string {

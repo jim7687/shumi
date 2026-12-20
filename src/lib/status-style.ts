@@ -13,3 +13,17 @@ export const STATUS_BADGE_CLASS: Record<Status, string> = {
 export function statusBadgeClass(status: Status): string {
   return STATUS_BADGE_CLASS[status];
 }
+
+/** Solid dot colour for a status (the vivid badge fill; used in menus). */
+const STATUS_DOT_CLASS: Record<Status, string> = {
+  active: "bg-status-active-bg",
+  "on-hold": "bg-status-hold-bg",
+  wishlist: "bg-status-wishlist-bg",
+  "let-go": "bg-status-dropped-bg",
+  "up-next": "bg-status-up-next-bg",
+  completed: "bg-status-completed-bg",
+};
+
+export function statusDotClass(status: Status): string {
+  return STATUS_DOT_CLASS[status];
+}

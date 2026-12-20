@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search, Upload, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,25 +30,46 @@ import {
 import { Cover } from "./cover";
 import { SoftActivateDialog } from "./soft-activate";
 import { useShumiStore } from "@/lib/store";
+import { shrinkImageFile } from "@/lib/image";
 import {
   BUILTIN_CATEGORIES,
   CATEGORY_LABELS,
   type CategoryId,
   type Status,
 } from "@/lib/types";
-import { lookupMedia, type LookupResult } from "@/lib/lookup";
+import {
+  lookupMedia,
+  LookupUnavailableError,
+  type LookupResult,
+} from "@/lib/lookup";
 import { useIsDesktop } from "@/lib/use-media-query";
 import { useVisualViewportLayout } from "@/lib/use-visual-viewport";
 import { cn } from "cn";
 
 type Panel = "form" | "results";
 
+const QUICK_ADD_EVENT = "shumi:quick-add";
+
+/** Ask the Home Add button to open its sheet (used by the first-run screen). */
+export function requestQuickAdd() {
+  window.dispatchEvent(new Event(QUICK_ADD_EVENT));
+}
+
 export function QuickAddButton({
   defaultOpen,
+  listenForRequests,
 }: {
   defaultOpen?: boolean;
+  /** Open on requestQuickAdd(). Set on one button only (Home). */
+  listenForRequests?: boolean;
 }) {
   const [open, setOpen] = useState(!!defaultOpen);
+  useEffect(() => {
+    if (!listenForRequests) return;
+    const onRequest = () => setOpen(true);
+    window.addEventListener(QUICK_ADD_EVENT, onRequest);
+    return () => window.removeEventListener(QUICK_ADD_EVENT, onRequest);
+  }, [listenForRequests]);
   const [session, setSession] = useState(0);
   const isDesktop = useIsDesktop();
   const viewport = useVisualViewportLayout();
@@ -87,7 +108,7 @@ export function QuickAddButton({
         <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogContent
             showCloseButton={false}
-            className="grid h-[min(92dvh,48rem)] max-h-[min(92dvh,48rem)] w-full max-w-[calc(100%-2rem)] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden rounded-2xl bg-popover p-0 sm:max-w-md"
+            className="grid h-[min(92dvh,48rem)] max-h-[min(92dvh,48rem)] w-full max-w-[calc(100%-2rem)] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden rounded-lg bg-popover p-0 sm:max-w-md"
           >
             <QuickAddForm
               key={session}
@@ -109,7 +130,7 @@ export function QuickAddButton({
           showCloseButton={false}
           style={sheetStyle}
           className={cn(
-            "gap-0 overflow-hidden rounded-t-2xl bg-popover p-0",
+            "gap-0 overflow-hidden rounded-t-xl bg-popover p-0",
             "max-h-[min(92dvh,100%)]",
           )}
         >
@@ -152,12 +173,13 @@ function QuickAddForm({
     | { provider: "anilist" | "wikipedia" | "manual"; id?: string; url?: string }
     | undefined
   >();
-  const [lookupQ, setLookupQ] = useState("");
   const [looking, setLooking] = useState(false);
   const [results, setResults] = useState<LookupResult[]>([]);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [pendingActive, setPendingActive] = useState<string | null>(null);
   const [newCat, setNewCat] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null);
+  const [showNewCat, setShowNewCat] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
 
   const categories = useMemo(() => {
     return [
@@ -169,11 +191,14 @@ function QuickAddForm({
     ];
   }, [settings.customCategories]);
 
+  const lookupQ = title;
   const lookupReady = lookupQ.trim().length >= 2;
 
   const resultsSubtitle = looking
     ? `Searching for “${lookupQ.trim()}”…`
-    : results.length > 0
+    : lookupError
+      ? "Search unavailable"
+      : results.length > 0
       ? `${results.length} match${results.length === 1 ? "" : "es"}`
       : `No matches for “${lookupQ.trim()}”`;
 
@@ -183,16 +208,24 @@ function QuickAddForm({
       toast.message("Type at least 2 characters");
       return;
     }
-    searchRef.current?.blur();
+    titleRef.current?.blur();
     setResults([]);
+    setLookupError(null);
     setPanel("results");
     setLooking(true);
     try {
       const next = await lookupMedia(q, category);
       setResults(next);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Lookup failed");
-      setPanel("form");
+      setLookupError(
+        e instanceof LookupUnavailableError
+          ? typeof navigator !== "undefined" && navigator.onLine === false
+            ? "You’re offline, so shumi can’t look up covers right now."
+            : "Couldn’t reach the cover search. It may be down for a moment."
+          : e instanceof Error
+            ? e.message
+            : "The search didn’t work.",
+      );
     } finally {
       setLooking(false);
     }
@@ -223,29 +256,29 @@ function QuickAddForm({
       url: r.url,
     });
     setResults([]);
-    setLookupQ("");
     setPanel("form");
-    searchRef.current?.blur();
-    toast.success("Details filled — tweak anything you want");
+    toast.success("Details filled in. Change anything you like.");
   }
 
-  function onFile(file?: File | null) {
+  async function onFile(file?: File | null) {
     if (!file) return;
-    if (file.size > 2_500_000) {
-      toast.error("Keep covers under ~2.5MB");
+    if (!file.type.startsWith("image/")) {
+      toast.error("Pick an image file");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setCoverUrl(String(reader.result));
+    try {
+      // Stored inside the library, so keep it small (~30–60 KB).
+      const dataUrl = await shrinkImageFile(file);
+      setCoverUrl(dataUrl);
       setCoverFallbacks(undefined);
-    };
-    reader.readAsDataURL(file);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn’t use that image");
+    }
   }
 
   function save(status: Status) {
     if (!title.trim()) {
-      toast.error("Title is enough to start — add that at least");
+      toast.error("Add a title to save it.");
       return;
     }
 
@@ -305,6 +338,17 @@ function QuickAddForm({
     onDone();
   }
 
+  function createCategory() {
+    const label = newCat.trim();
+    if (!label) return;
+    const id = addCustomCategory(label);
+    setCategoryAndRemember(id);
+    setCustomLabel(label);
+    setNewCat("");
+    setShowNewCat(false);
+    toast.success("Category added");
+  }
+
   function setCategoryAndRemember(next: CategoryId) {
     setCategory(next);
     writeLastCategory(next);
@@ -324,11 +368,11 @@ function QuickAddForm({
   const chromeDescription =
     panel === "results"
       ? resultsSubtitle
-      : "Search for a title or enter details manually.";
+      : "Type a title, then Find details or save it.";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="relative shrink-0 border-b border-border/60 px-4 py-3.5 pr-14">
+      <div className="relative shrink-0 border-b border-border px-4 py-3.5 pr-14">
         {titleAs === "dialog" ? (
           <DialogHeader className="gap-1 text-left">
             <DialogTitle className="font-[family-name:var(--font-display)] text-xl">
@@ -376,9 +420,28 @@ function QuickAddForm({
               <Loader2 className="size-6 animate-spin" />
               <p className="text-sm">Looking things up…</p>
             </div>
+          ) : lookupError ? (
+            <div
+              role="alert"
+              className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
+            >
+              <p className="text-sm text-foreground">{lookupError}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" onClick={() => void runSearch()}>
+                  Try again
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setPanel("form")}
+                >
+                  Save without details
+                </Button>
+              </div>
+            </div>
           ) : results.length === 0 ? (
             <p className="flex flex-1 items-center justify-center px-4 py-16 text-center text-sm text-muted-foreground">
-              No matches — try another title or add details below.
+              No matches. Try another title, or save it as is.
             </p>
           ) : (
             <ul className="space-y-0.5 px-2 py-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -387,7 +450,7 @@ function QuickAddForm({
                   <button
                     type="button"
                     onClick={() => applyResult(r)}
-                    className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-3 text-left hover:bg-foreground/8 active:bg-foreground/10"
+                    className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2.5 py-3 text-left hover:bg-foreground/8 active:bg-foreground/10"
                   >
                     <Cover
                       src={r.coverUrl}
@@ -410,14 +473,24 @@ function QuickAddForm({
         </div>
       ) : (
         <>
-          <div className="shrink-0 space-y-3 border-b border-border/50 px-4 py-4">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
             <div className="space-y-2">
-              <Label>Category</Label>
+              <Label htmlFor="shumi-add-category">Category</Label>
               <Select
                 value={category}
-                onValueChange={(v) => setCategoryAndRemember(v as CategoryId)}
+                onValueChange={(v) => {
+                  if (v === NEW_CATEGORY) {
+                    setShowNewCat(true);
+                    return;
+                  }
+                  setShowNewCat(false);
+                  setCategoryAndRemember(v as CategoryId);
+                }}
               >
-                <SelectTrigger className="h-11 w-full text-base data-[size=default]:h-11 md:text-sm">
+                <SelectTrigger
+                  id="shumi-add-category"
+                  className="h-11 w-full text-base data-[size=default]:h-11 md:text-sm"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent
@@ -434,45 +507,74 @@ function QuickAddForm({
                       {c.label}
                     </SelectItem>
                   ))}
+                  <SelectItem
+                    value={NEW_CATEGORY}
+                    className="min-h-11 text-base text-primary-ink md:min-h-8 md:text-sm"
+                  >
+                    + New category…
+                  </SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
-                Pick the type first so search looks in the right place.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="shumi-lookup">Find cover & details</Label>
-              <div className="flex gap-2">
-                <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute top-3.5 left-3 size-5 text-foreground/35" />
+              {showNewCat && (
+                <div className="flex gap-2">
                   <Input
-                    ref={searchRef}
-                    id="shumi-lookup"
-                    value={lookupQ}
-                    onChange={(e) => setLookupQ(e.target.value)}
+                    autoFocus
+                    aria-label="New category name"
+                    value={newCat}
+                    onChange={(e) => setNewCat(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
-                        void runSearch();
+                        createCategory();
                       }
                     }}
-                    placeholder={
-                      category === "video-games"
-                        ? "Search games…"
-                        : category === "anime"
-                          ? "Search anime…"
-                          : "Search the web…"
-                    }
-                    enterKeyHint="search"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    className="h-11 pl-10"
+                    placeholder="e.g. Board games"
+                    className="h-11"
                   />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="touch"
+                    className="shrink-0 border-foreground/15"
+                    onClick={createCategory}
+                  >
+                    Add
+                  </Button>
                 </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="shumi-add-title">Title</Label>
+              <div className="flex gap-2">
+                <Input
+                  ref={titleRef}
+                  id="shumi-add-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && lookupReady) {
+                      e.preventDefault();
+                      void runSearch();
+                    }
+                  }}
+                  placeholder={
+                    category === "video-games"
+                      ? "e.g. Hades II"
+                      : category === "anime"
+                        ? "e.g. Frieren"
+                        : "What is it called?"
+                  }
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="h-11 min-w-0 flex-1"
+                />
                 <Button
                   type="button"
                   size="touch"
+                  variant="secondary"
                   className="shrink-0 gap-1.5 px-3"
                   disabled={looking || !lookupReady}
                   onClick={() => void runSearch()}
@@ -482,76 +584,44 @@ function QuickAddForm({
                   ) : (
                     <Search className="size-5" />
                   )}
-                  Search
+                  Find
                 </Button>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Find fills in the cover and details. You can also save just the
+                title.
+              </p>
             </div>
-          </div>
 
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
-            <div className="flex gap-4">
-              <div className="space-y-2">
-                <Cover
-                  src={coverUrl}
-                  fallbacks={coverFallbacks}
-                  title={title || "New"}
-                  category={category}
-                  size="lg"
-                />
-                <label className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 text-sm text-foreground/70 hover:bg-foreground/8">
-                  <Upload className="size-4" />
-                  Upload
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => onFile(e.target.files?.[0])}
-                  />
-                </label>
-              </div>
-              <div className="min-w-0 flex-1 space-y-3">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Title</Label>
-                  <Input
-                    id="title"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="What did you find?"
-                    className="h-11"
-                  />
-                </div>
+            <div className="flex items-end gap-4">
+              <Cover
+                src={coverUrl}
+                fallbacks={coverFallbacks}
+                title={title || "New"}
+                category={category}
+                size="lg"
+              />
+              <div className="min-w-0 flex-1 space-y-2">
                 {estMinutes != null && (
                   <p className="text-xs text-muted-foreground">
                     Typical session ~{estMinutes}m
                     {episodes ? ` · ${episodes} eps` : ""}
                   </p>
                 )}
+                <label className="flex min-h-11 w-fit cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 text-sm text-foreground/70 hover:bg-foreground/8 focus-within:ring-2 focus-within:ring-ring">
+                  <Upload className="size-4" />
+                  {coverUrl ? "Replace cover" : "Upload cover"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(e) => {
+                      void onFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
               </div>
-            </div>
-
-            <div className="flex gap-2">
-              <Input
-                value={newCat}
-                onChange={(e) => setNewCat(e.target.value)}
-                placeholder="New custom category"
-                className="h-11"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                className="shrink-0 border-foreground/15"
-                onClick={() => {
-                  if (!newCat.trim()) return;
-                  const id = addCustomCategory(newCat.trim());
-                  setCategoryAndRemember(id);
-                  setCustomLabel(newCat.trim());
-                  setNewCat("");
-                  toast.success("Category added");
-                }}
-              >
-                Add
-              </Button>
             </div>
 
             <div className="flex flex-col gap-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -596,6 +666,7 @@ function QuickAddForm({
 }
 
 const LAST_CATEGORY_KEY = "shumi-last-add-category";
+const NEW_CATEGORY = "__new__";
 
 function readLastCategory(): CategoryId {
   if (typeof window === "undefined") return "video-games";

@@ -1,7 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
+import { toast } from "sonner";
 import { EMPTY_DATA } from "./seed";
 import { createId, defaultProgressForCategory } from "./format";
 import type {
@@ -38,6 +39,8 @@ type ShumiStore = {
   addActivity: (input: NewActivityInput) => Activity;
   updateActivity: (id: string, patch: Partial<Activity>) => void;
   deleteActivity: (id: string) => void;
+  /** Put back an item and its sessions removed by deleteActivity (Undo). */
+  restoreActivity: (activity: Activity, sessions: SessionLog[]) => void;
   setStatus: (id: string, status: Status) => void;
   logSession: (input: {
     activityId: string;
@@ -65,6 +68,44 @@ function applyProgressPatch(
   }
   return { ...current, ...patch } as Progress;
 }
+
+let lastSaveErrorAt = 0;
+
+/**
+ * localStorage that reports failed writes (e.g. quota full) instead of
+ * throwing inside a store update and losing the change silently.
+ */
+const safeLocalStorage: StateStorage = {
+  getItem: (name) => {
+    try {
+      return window.localStorage.getItem(name);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    try {
+      window.localStorage.setItem(name, value);
+    } catch {
+      const now = Date.now();
+      if (now - lastSaveErrorAt > 10_000) {
+        lastSaveErrorAt = now;
+        toast.error("Couldn’t save: browser storage is full", {
+          description:
+            "Export a backup in Settings, then remove large uploaded covers.",
+          duration: 10_000,
+        });
+      }
+    }
+  },
+  removeItem: (name) => {
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      // ignore
+    }
+  },
+};
 
 export const useShumiStore = create<ShumiStore>()(
   persist(
@@ -119,6 +160,18 @@ export const useShumiStore = create<ShumiStore>()(
         }));
       },
 
+      restoreActivity: (activity, sessions) => {
+        set((s) => {
+          if (s.activities.some((a) => a.id === activity.id)) return s;
+          return {
+            activities: [...s.activities, activity],
+            sessions: [...s.sessions, ...sessions].sort((a, b) =>
+              b.date.localeCompare(a.date),
+            ),
+          };
+        });
+      },
+
       setStatus: (id, status) => {
         const now = new Date().toISOString();
         set((s) => ({
@@ -129,7 +182,13 @@ export const useShumiStore = create<ShumiStore>()(
               (status === "active" || status === "up-next" || status === "on-hold")
                 ? now
                 : a.dateStarted;
-            return { ...a, status, dateStarted: started };
+            const completed =
+              status === "completed"
+                ? a.status === "completed"
+                  ? a.dateCompleted ?? now
+                  : now
+                : a.dateCompleted;
+            return { ...a, status, dateStarted: started, dateCompleted: completed };
           }),
         }));
       },
@@ -167,7 +226,12 @@ export const useShumiStore = create<ShumiStore>()(
                 : a.status,
               dateStarted: a.dateStarted ?? now,
             };
-            if (progress.kind === "game" && minutes) {
+            // Add logged minutes to hours unless the log already set hours itself.
+            const hoursSetByLog =
+              progressPatch?.kind === "game" &&
+              "hoursPlayed" in progressPatch &&
+              progressPatch.hoursPlayed != null;
+            if (progress.kind === "game" && minutes && !hoursSetByLog) {
               next = {
                 ...next,
                 progress: {
@@ -179,15 +243,15 @@ export const useShumiStore = create<ShumiStore>()(
                 },
               };
             }
-            if (enjoyment) {
-              next = { ...next, interest: enjoyment };
-            }
+            // "How was it?" belongs to this session (kept on the log). The
+            // item's Interest is the user's own setting and stays as set.
             session.progressSnapshot = summarizeProgress(next.progress);
             return next;
           });
           return {
             activities,
-            sessions: [session, ...s.sessions].slice(0, 200),
+            // Keep every log: older history must never be dropped silently.
+            sessions: [session, ...s.sessions],
           };
         });
       },
@@ -230,7 +294,7 @@ export const useShumiStore = create<ShumiStore>()(
       },
 
       importData: (data) => {
-        if (!data || data.version !== 1 || !Array.isArray(data.activities)) {
+        if (!isValidBackup(data)) {
           throw new Error("Invalid shumi backup file");
         }
         const incoming = data.settings ?? EMPTY_DATA.settings;
@@ -272,6 +336,7 @@ export const useShumiStore = create<ShumiStore>()(
       // v2: empty default library (no personal demo seed)
       name: "shumi-hobby-data-v2",
       skipHydration: true,
+      storage: createJSONStorage(() => safeLocalStorage),
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);
       },
@@ -299,4 +364,24 @@ function summarizeProgress(progress: Progress): string {
   return progress.label
     ? `${progress.label}: ${progress.current ?? 0}`
     : "updated";
+}
+
+/** Minimal shape check so a bad file can't crash the views after import. */
+export function isValidBackup(data: unknown): data is ShumiData {
+  if (!data || typeof data !== "object") return false;
+  const d = data as Partial<ShumiData>;
+  if (d.version !== 1 || !Array.isArray(d.activities)) return false;
+  if (d.sessions != null && !Array.isArray(d.sessions)) return false;
+  return d.activities.every(
+    (a) =>
+      a &&
+      typeof a === "object" &&
+      typeof a.id === "string" &&
+      typeof a.title === "string" &&
+      typeof a.status === "string" &&
+      typeof a.category === "string" &&
+      a.progress != null &&
+      typeof a.progress === "object" &&
+      typeof a.dateAdded === "string",
+  );
 }

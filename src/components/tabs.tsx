@@ -6,7 +6,10 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  type ComponentProps,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import { FadeShow } from "@/components/fade-show";
@@ -33,9 +36,16 @@ export type TabId = (typeof TAB_ITEMS)[number]["id"];
 type TabsContextValue = {
   tab: TabId;
   activityId: string | null;
+  /** False until the tab has been read from the URL after hydration. */
+  synced: boolean;
   go: (tab: TabId) => void;
   openActivity: (id: string) => void;
+  /** Leave the item page: back to where it was opened from, else Library. */
+  closeActivity: () => void;
 };
+
+/** history.state marker for entries pushed by openActivity. */
+const IN_APP_ACTIVITY = "shumiActivity";
 
 const TabsContext = createContext<TabsContextValue | null>(null);
 
@@ -54,14 +64,87 @@ function hrefForTab(tab: TabId): string {
   return TAB_ITEMS.find((t) => t.id === tab)?.href ?? "/";
 }
 
+/** Served URL of a tab, with base path and trailing slash. */
+export function tabUrl(tab: TabId): string {
+  const href = withBase(hrefForTab(tab));
+  return href.endsWith("/") ? href : `${href}/`;
+}
+
+/** Served URL of an item page. */
+export function activityUrl(id: string): string {
+  return withBase(`/activity/${encodeURIComponent(id)}/`);
+}
+
+/** A plain left click we can handle in-app; anything else is the browser's. */
+function isPlainClick(e: MouseEvent<HTMLAnchorElement>): boolean {
+  return (
+    e.button === 0 &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.shiftKey &&
+    !e.altKey &&
+    !e.defaultPrevented
+  );
+}
+
+type AnchorProps = Omit<ComponentProps<"a">, "href">;
+
+/**
+ * A real link to a tab: opens in a new tab, copies, middle-clicks like any
+ * link, and switches instantly on a normal click.
+ */
+export function TabLink({
+  tab: target,
+  search = "",
+  onClick,
+  ...props
+}: AnchorProps & { tab: TabId; search?: string }) {
+  const { go } = useTabs();
+  return (
+    <a
+      {...props}
+      href={tabUrl(target) + search}
+      onClick={(e) => {
+        onClick?.(e);
+        if (!isPlainClick(e)) return;
+        e.preventDefault();
+        go(target);
+      }}
+    />
+  );
+}
+
+/** A real link to an item page (see TabLink). */
+export function ActivityLink({
+  id,
+  onClick,
+  ...props
+}: AnchorProps & { id: string }) {
+  const { openActivity } = useTabs();
+  return (
+    <a
+      {...props}
+      href={activityUrl(id)}
+      onClick={(e) => {
+        onClick?.(e);
+        if (!isPlainClick(e)) return;
+        e.preventDefault();
+        openActivity(id);
+      }}
+    />
+  );
+}
+
 function readLocation(): { tab: TabId; activityId: string | null } {
   if (typeof window === "undefined") {
     return { tab: "home", activityId: null };
   }
   const path = window.location.pathname;
+  const activityId = activityIdFromPath(path);
   return {
-    tab: tabFromPath(path) ?? "home",
-    activityId: activityIdFromPath(path),
+    // Item pages belong to the Library, so a direct link highlights it.
+    tab: tabFromPath(path) ?? (activityId ? "library" : "home"),
+    activityId,
   };
 }
 
@@ -83,11 +166,22 @@ export function TabsProvider({ children }: { children: ReactNode }) {
   // Location is applied in useEffect after mount (and after SPA redirect).
   const [tab, setTab] = useState<TabId>("home");
   const [activityId, setActivityId] = useState<string | null>(null);
+  const [synced, setSynced] = useState(false);
+  // Scroll position of the list an item was opened from, restored on close.
+  const returnScroll = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (activityId || returnScroll.current == null) return;
+    const y = returnScroll.current;
+    returnScroll.current = null;
+    requestAnimationFrame(() => window.scrollTo(0, y));
+  }, [activityId]);
 
   const syncFromLocation = useCallback(() => {
     const next = readLocation();
     setTab(next.tab);
     setActivityId(next.activityId);
+    setSynced(true);
   }, []);
 
   useEffect(() => {
@@ -105,23 +199,37 @@ export function TabsProvider({ children }: { children: ReactNode }) {
   const go = useCallback((next: TabId) => {
     setTab(next);
     setActivityId(null);
-    const href = withBase(hrefForTab(next));
-    if (window.location.pathname !== href) {
-      window.history.pushState({}, "", href.endsWith("/") ? href : `${href}/`);
-    }
-  }, []);
-
-  const openActivity = useCallback((id: string) => {
-    setActivityId(id);
-    const href = withBase(`/activity/${encodeURIComponent(id)}/`);
+    returnScroll.current = null;
+    window.scrollTo(0, 0);
+    const href = tabUrl(next);
     if (window.location.pathname !== href) {
       window.history.pushState({}, "", href);
     }
   }, []);
 
+  const openActivity = useCallback((id: string) => {
+    const href = activityUrl(id);
+    if (window.location.pathname !== href) {
+      returnScroll.current = window.scrollY;
+      window.history.pushState({ [IN_APP_ACTIVITY]: true }, "", href);
+    }
+    setActivityId(id);
+    // Start the item page at its top, not at the list's scroll position.
+    window.scrollTo(0, 0);
+  }, []);
+
+  const closeActivity = useCallback(() => {
+    if (window.history.state?.[IN_APP_ACTIVITY]) {
+      // popstate re-syncs tab/activity from the previous URL.
+      window.history.back();
+      return;
+    }
+    go("library");
+  }, [go]);
+
   const value = useMemo(
-    () => ({ tab, activityId, go, openActivity }),
-    [tab, activityId, go, openActivity],
+    () => ({ tab, activityId, synced, go, openActivity, closeActivity }),
+    [tab, activityId, synced, go, openActivity, closeActivity],
   );
 
   return <TabsContext.Provider value={value}>{children}</TabsContext.Provider>;
@@ -137,16 +245,14 @@ export function useTabs(): TabsContextValue {
 export function PersistentTabs() {
   const { tab, activityId } = useTabs();
 
-  if (activityId) {
-    return (
-      <div className="shumi-fade-in">
-        <ActivityDetailView id={activityId} />
-      </div>
-    );
-  }
-
+  // Tabs stay mounted under the item page so their search, filters and
+  // scroll position are still there on the way back.
   return (
     <>
+      {activityId && (
+        <ActivityDetailView key={activityId} id={activityId} />
+      )}
+      <div className={activityId ? "hidden" : undefined}>
       <FadeShow show={tab === "home"}>
         <DashboardView />
       </FadeShow>
@@ -159,6 +265,7 @@ export function PersistentTabs() {
       <FadeShow show={tab === "settings"}>
         <SettingsView />
       </FadeShow>
+      </div>
     </>
   );
 }
